@@ -38,7 +38,7 @@ h1{margin:0 0 5vh;animation:arrive .6s var(--in) both}
 footer{bottom:max(5vh,env(safe-area-inset-bottom));border-top:1px solid #ffffff36;padding-top:3.5vh;gap:10px}
 #legend,#legend>div{display:flex;align-items:center;white-space:nowrap}
 #legend>div{font-size:clamp(13px,1.05vw,21px);font-weight:700;letter-spacing:-.03em;gap:.63em;color:#f5f7f8}
-#legend>div+div{margin-left:1.6vw;padding-left:1.6vw;border-left:1px solid #fff3}
+#legend>div+div{margin-left:1vw;padding-left:1vw;border-left:1px solid #fff3}
 kbd{font:800 .94em/1 Arial,sans-serif;border-radius:5px;display:inline-grid;place-items:center;min-width:2.05em;height:2em;padding:0 .52em;color:#fffef6;background:#243033a8;border:1px solid #cdd8d9a8;box-shadow:0 2px #a0a8a591}
 #legend em{font:700 1em Arial;margin:0 -.28em;color:#ddd}
 #legend svg{width:1.4em;color:var(--gold);stroke-width:3;margin:0 -.32em}
@@ -106,8 +106,8 @@ h2{font-size:clamp(30px,min(5vw,9vh),100px);margin:.16em 0 .45em;letter-spacing:
 .actions{display:flex;gap:1.5em;justify-content:center;margin:4vh auto 0}
 .actions button{font-size:clamp(15px,1.2vw,26px);min-width:9.4em;height:clamp(44px,6.7vh,72px)}
 #secondary{border:1px solid #fff5;padding:0 1em}
-@media(max-width:1050px){#legend>div+div{margin-left:1vw;padding-left:1vw}#legend>div{font-size:12px}#legend>div{gap:.4em}}
-@media(max-width:880px),(max-height:500px){footer>#legend{display:none}footer{border:none;justify-content:flex-end;bottom:4vh;padding:0}#help{background:#081010b3;border:1px solid #fff4;padding:.6em 1em;border-radius:2em}#start span{display:none}#start{min-width:165px;height:46px}h1{margin-bottom:4vh}.launch{top:54%}#steps{bottom:5vh}.icon{width:34px}nav{gap:6px}#hud{gap:12px}#health i{width:1.55em}.chain{font-size:10px}#details #legend{gap:.8em}#details{font-size:13px}}
+@media(max-width:1230px){#legend>div+div{margin-left:1vw;padding-left:1vw}#legend>div{font-size:12px}#legend>div{gap:.4em}}
+@media(max-width:1030px),(max-height:500px){footer>#legend{display:none}footer{border:none;justify-content:flex-end;bottom:4vh;padding:0}#help{background:#081010b3;border:1px solid #fff4;padding:.6em 1em;border-radius:2em}#start span{display:none}#start{min-width:165px;height:46px}h1{margin-bottom:4vh}.launch{top:54%}#steps{bottom:5vh}.icon{width:34px}nav{gap:6px}#hud{gap:12px}#health i{width:1.55em}.chain{font-size:10px}#details #legend{gap:.8em}#details{font-size:13px}}
 @media(pointer:coarse){#start span{display:none}}
 @media(orientation:portrait){
   body[data-mode=home] #film,body[data-mode=help] #film{object-position:50% 50%;transform:translateY(-13%) scale(1.04)}
@@ -122,3 +122,18 @@ h2{font-size:clamp(30px,min(5vw,9vh),100px);margin:.16em 0 .45em;letter-spacing:
 }
 @media(orientation:landscape){body.touch #cue{bottom:max(87px,16vh)}body.touch #reaction{bottom:max(111px,22vh)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#motes{display:none}}
+
+#details #legend>div:last-child{grid-column:1 / -1;justify-content:center}
+@media (max-height:520px) and (min-width:650px){
+ body[data-mode=help] #panel{padding:2vh 2vw}
+ body[data-mode=help] #eyebrow{display:none}
+ body[data-mode=help] h2{font-size:22px;margin:0 0 .3em}
+ #details #legend{grid-template-columns:repeat(3,1fr);padding:.65em 0;gap:.5em 1.4em;margin-bottom:.5em}
+ #details #legend>div{font-size:11px}
+ body[data-mode=help] #details{line-height:1.55}
+ body[data-mode=help] .actions{margin-top:2vh}
+}
+
+#touch button[data-action=KeyP]{white-space:nowrap;min-width:76px}
+
+#pose{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030505;pointer-events:none}

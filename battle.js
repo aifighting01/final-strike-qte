@@ -1,21 +1,34 @@
 'use strict';
-// Original film timeline in seconds. [impact or takeoff, move, optional repeat count]
-// A final black tail starts at 79.3s. Preserve the last kick beneath the score.
+// All timestamps use film time. A rush opens on the first swing and
+// accepts fresh P presses only while the flurry is visible.
+function strike(hit,type,lead=type.endsWith('+')?1.23:.94){
+ const jump=type==='J', power=type.endsWith('+'), end=hit-.085;
+ return {type,start:end-lead,end,
+  seconds:power?2.05:jump?1.7:1.55,key:jump?'Space':'Key'+type[0],
+  second:power?'Space':null,name:jump?'높은 점프':(power?'강':'')+(type[0]==='P'?'펀치':'발차기')};
+}
+function elbow(hit,lead=.76){
+ return {...strike(hit,'P',lead),name:'팔꿈치 공격'};
+}
+function rush(start,end,n){
+ return {type:'P',key:'KeyP',name:'주먹 연타',rush:true,n,start,end,seconds:1.6+n*.24};
+}
+function grapple(start,end,name){
+ return {type:'PK',key:'KeyP',second:'KeyK',name,start,end,seconds:1.85};
+}
 const cues=[
- [1.39,'P'],[3.73,'K'],[6.28,'P',3],[7.10,'K'],[9.23,'J'],
- [11.16,'P',4],[15.82,'K'],[19.96,'K'],[23.09,'P',3],[24.96,'K+'],
- [28.79,'P+'],[32.11,'P',3],[36.78,'K'],[39.73,'K'],[41.34,'K+'],
- [43.88,'P',3],[45.5,'K+'],[49.58,'P+'],[52.99,'J'],[56.91,'P',5],
- [62.24,'P',3],[64.23,'K'],[66.31,'K'],[68.65,'K+'],[71.04,'P',5],
- [73.4,'K'],[74.91,'P',3],[76.65,'K+']
-].map(([hit,type,n=1],i,list)=>{
- const power=type.endsWith('+'), jump=type==='J', rush=n>1;
- const end=hit-.085;
- const span=Math.min(hit===52.99?.44:power?1.23:rush?1.08:.94,end-(i?list[i-1][0]+.20:0));
- const seconds=power?2.05:rush?1.6+n*.24:jump?1.7:1.55;
- return {hit,type,n,power,rush,start:end-span,end,span,seconds,
- key:jump?'Space':'Key'+type[0], name:jump?'높은 점프':rush?'주먹 연타':(power?'강':'')+(type[0]==='P'?'펀치':'발차기')};
-});
+ strike(1.39,'P'),strike(3.73,'K'),grapple(5.94,6.43,'팔 꺾기'),
+ strike(7.10,'K',.42),strike(9.23,'J'),rush(11.06,13.20,4),
+ strike(15.82,'K'),elbow(16.52,.41),strike(19.96,'K'),rush(22.99,24.11,3),
+ strike(24.96,'K+',.54),strike(28.79,'P+'),rush(32.00,33.17,3),
+ strike(36.78,'K'),elbow(37.73,.54),strike(39.73,'K'),strike(41.34,'K+'),
+ rush(43.80,44.60,3),strike(45.5,'K+',.55),elbow(49.59),
+ strike(52.99,'J',.44),grapple(54.23,55.29,'꺾어 던지기'),
+ rush(56.80,58.97,5),strike(61.56,'P'),grapple(62.31,62.92,'잡아 던지기'),
+ strike(64.23,'K'),strike(66.31,'K'),strike(68.65,'K+'),
+ rush(70.97,72.69,5),strike(73.40,'K',.43),rush(74.84,75.87,3),
+ strike(76.65,'K+',.51)
+];
 const $=id=>document.getElementById(id), v=$('film'), cue=$('cue'),reaction=$('reaction'), legend=$('legend');
 const modes=['play','cue','miss'], pad=x=>String(x).padStart(2,'0');
 const lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,8 +76,8 @@ $('primary').onclick=()=>primary();
 $('secondary').onclick=()=>secondary?.();
 function instructions(){
  dialog('help','CONTROLS','조작법',
- '시간 막대가 사라지기 전에 표시된 키를 누르세요.<br>강공격은 두 키를 함께, 연타는 표시된 횟수만큼 누르세요.<br>실패하면 체력이 한 칸 줄고 같은 동작에 재도전합니다.<br><strong>Esc</strong> 일시 정지　 <strong>M</strong> 소리　 <strong>F</strong> 전체 화면'+
- (touch?'<br>터치 조작은 아래쪽 버튼을 사용하세요. 강공격은 두 손가락으로 누르세요.':''),
+ '시간 막대가 사라지기 전에 표시된 키를 누르세요.<br>강공격과 잡기 기술은 두 키를 동시에 누르세요.<br>주먹 연타가 시작되면 P를 표시된 횟수만큼 누르세요.<br>실패하면 체력이 한 칸 줄고 같은 동작에 재도전합니다.<br><strong>Esc</strong> 일시 정지　 <strong>M</strong> 소리　 <strong>F</strong> 전체 화면'+
+ (touch?'<br>잡기 기술은 아래의 P와 K를 두 손가락으로 누르세요.':''),
  '배틀 시작',start,'돌아가기',home);
  $('details').prepend(legend);
 }
@@ -76,6 +89,7 @@ function resetUI(){
  $('caption').textContent='';v.pause();v.playbackRate=1;
 }
 function home(){
+ pose.hidden=true;
  resetUI();$('home').querySelector('footer').prepend(legend);
  if(v.readyState&&v.currentTime>0)v.currentTime=0;
  setMode('home');$('start').focus({preventScroll:true});
@@ -89,6 +103,7 @@ function play(){
  v.play().catch(e=>{if(e.name!=='AbortError'&&modes.includes(state))pauseGame()});
 }
 function start(){
+ pose.hidden=true;
  if(v.error)return handleError();
  resetUI();index=combo=best=misses=0;hp=3;
  hud();setMode('play');$('progress').style.transform='scaleX(0)';
@@ -104,6 +119,15 @@ function resume(){
  previous=performance.now();retryAt=previous+pausedRetry;setMode(resumeState);
  if(seekThen&&!v.seeking)finishSeek();else if(!seekThen)play();
 }
+// Keep the finishing pose visible through the original audio outro.
+const pose=document.createElement('canvas');
+pose.id='pose';pose.hidden=true;pose.setAttribute('aria-hidden','true');v.after(pose);
+function holdPose(){
+ if(!pose.hidden||!v.videoWidth||v.readyState<2)return;
+ pose.width=v.videoWidth;pose.height=v.videoHeight;
+ pose.getContext('2d').drawImage(v,0,0);
+ pose.hidden=false;
+}
 function complete(){
  resetUI();
  dialog('done',misses===0?'PERFECT CLEAR':'BATTLE CLEAR','배틀 클리어',
@@ -112,11 +136,11 @@ function complete(){
 }
 function openCue(){
  const c=cues[index];count=0;buffer=0;bufferKey='';
- reaction.hidden=true;feedbackEnd=0;cue.className=c.power?'power':c.rush?'rush':'normal';
- cue.style.setProperty('--accent',c.type==='J'?'var(--ice)':'var(--gold)');
+ reaction.hidden=true;feedbackEnd=0;cue.className=c.second?'power':c.rush?'rush':'normal';
+ cue.style.setProperty('--accent',c.type==='PK'?'#ffac74':c.type==='J'?'var(--ice)':'var(--gold)');
  const cap=k=>'<kbd data-key="'+k+'" class="'+(k==='Space'?'space':'')+'">'+(k==='Space'?'SPACE':k.slice(-1))+'</kbd>';
- $('keys').innerHTML=cap(c.key)+(c.power?'<em>+</em>'+cap('Space'):'');
- $('caption').innerHTML='<span>'+c.name+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.power?'동시에 누르세요':'지금 누르세요')+'</b>';
+ $('keys').innerHTML=cap(c.key)+(c.second?'<em>+</em>'+cap(c.second):'');
+ $('caption').innerHTML='<span>'+c.name+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'지금 누르세요')+'</b>';
  $('pips').innerHTML=c.rush?'<i></i>'.repeat(c.n):'';
  seconds=c.seconds;previous=performance.now();
  v.playbackRate=Math.min(1,Math.max(.25,(c.end-v.currentTime)/seconds));
@@ -145,7 +169,7 @@ function success(){
  const c=cues[index];buffer=0;bufferKey='';drawInput();
  index++;combo++;best=Math.max(best,combo);
  setMode('play');hud();v.playbackRate=1;
- showFeedback(c.power?'POWER!':c.rush?'RUSH!':c.type==='J'?'JUMP!':'HIT!');
+ showFeedback(c.type==='PK'?'GRAB!':c.second?'POWER!':c.rush?'RUSH!':c.type==='J'?'JUMP!':'HIT!');
  pop($('chain'));
  if(v.paused)play();
 }
@@ -174,11 +198,18 @@ function press(k){
  if(state!=='cue')return;
  const c=cues[index],now=performance.now();
  if(buffer&&now>buffer)return fail('두 키를 함께 누르세요');
- if(c.power){
-   if(k!==c.key&&k!=='Space')return fail('잘못된 키');
-   if(k==='Space'&&!buffer)return;
-   if((k===c.key&&held.has('Space'))||(k==='Space'&&buffer))return success();
+ if(c.second){
+   if(k!==c.key&&k!==c.second)return fail('잘못된 키');
+   if(c.type==='PK'&&held.has('Space'))return fail('P와 K만 누르세요');
+   // Space can be held in advance. Both grapple buttons need a fresh press.
+   if(c.second==='Space'&&k===c.key&&held.has('Space'))return success();
+   if(buffer&&k!==bufferKey)return success();
+   if(k==='Space'||buffer)return;
    buffer=now+260;bufferKey=k;drawInput();return;
+ }
+ if(c.rush){
+   if(v.currentTime<c.start||v.seeking||v.readyState<3||v.paused)return;
+   if(v.currentTime>=c.end)return fail('시간 초과');
  }
  if(k!==c.key||(k!=='Space'&&held.has('Space')))return fail('잘못된 키');
  if(!c.rush)return success();
@@ -195,15 +226,22 @@ function tick(now){
  if(feedbackEnd&&now>=feedbackEnd){reaction.hidden=true;feedbackEnd=0}
  if(state==='miss'){if(now>=retryAt)hp?retry():knockout();return}
  const t=v.currentTime;
- $('progress').style.transform='scaleX('+Math.min(1,t/78.82)+')';
+ $('progress').style.transform='scaleX('+Math.min(1,t/(v.duration||82.5))+')';
  if(state==='play'){
- if(index===cues.length){if(t>=78.82)complete();return}
+ if(index===cues.length){if(t>=78.78)holdPose();return}
  if(t>=cues[index].start)openCue();
  return;
  }
  const c=cues[index];
  const delta=Math.max(0,now-previous)/1000;previous=now;
  if(!v.paused&&v.readyState<3)return;
+ if(c.rush){
+   // Follow video time so a stall or a pause cannot consume the input window.
+   seconds=c.seconds*(c.end-t)/(c.end-c.start);
+   drawTimer();
+   if(t>=c.end)fail('시간 초과');
+   return;
+ }
  seconds-=delta;
  // Guard the contact frame when the browser rounds very slow playback rates.
  if(t>=c.end&&!v.paused)v.pause();

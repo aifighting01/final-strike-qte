@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FINAL STRIKE • QTE BATTLE</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="battle.css">
+<link rel="stylesheet" href="battle.css?v=2">
 </head>
 <body data-mode="home">
 <main id="arena">
@@ -57,11 +57,12 @@
     </div>
     <footer>
       <div id="legend">
-        <div><kbd>P</kbd>펀치</div><div><kbd>K</kbd>발차기</div>
+        <div><kbd>P</kbd>펀치 / 팔꿈치</div><div><kbd>K</kbd>발차기</div>
         <div><kbd>P</kbd><em>+</em><kbd>SPACE</kbd>강펀치</div>
         <div><kbd>K</kbd><em>+</em><kbd>SPACE</kbd>강발차기</div>
         <div><kbd>P</kbd><svg viewBox="0 0 24 20" aria-hidden="true"><path d="m3 4 6 6-6 6m9-12 6 6-6 6"/></svg>주먹 연타</div>
         <div><kbd>SPACE</kbd>높은 점프</div>
+        <div><kbd>P</kbd><em>+</em><kbd>K</kbd>꺾기 / 던지기</div>
       </div>
       <button id="help"><span>?</span> 조작법</button>
     </footer>
@@ -79,7 +80,7 @@
     </div>
     <div id="reaction" hidden></div>
     <div id="touch" hidden>
-      <button data-action="KeyP"><b>P</b>펀치</button>
+      <button data-action="KeyP"><b>P</b>펀치·팔꿈치</button>
       <button data-action="Space"><b>SPACE</b>점프 / 강공격</button>
       <button data-action="KeyK"><b>K</b>발차기</button>
     </div>
@@ -93,6 +94,6 @@
     </div>
   </section>
 </main>
-<script src="battle.js"></script>
+<script src="battle.js?v=2"></script>
 </body>
 </html>
