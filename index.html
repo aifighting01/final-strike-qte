@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FINAL STRIKE • QTE BATTLE</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="battle.css">
+</head>
+<body data-mode="home">
+<main id="arena">
+  <video id="film" playsinline preload="metadata" poster="cover.jpg" disablepictureinpicture src="KIM04.mp4"></video>
+  <div id="loading" hidden role="status">영상 불러오는 중…</div>
+  <div id="shade"></div>
+  <header>
+    <div id="brand"><svg viewBox="0 0 48 32" fill="currentColor" aria-hidden="true"><path d="M0 30 15 2h9L9 30zm12 0L27 2h9L21 30zm12 0L39 2h9L33 30Z"/></svg>QTE BATTLE</div>
+    <div id="hud" hidden>
+      <div id="health" aria-label="체력"><b>HP</b><i></i><i></i><i></i></div>
+      <div class="chain"><strong id="chain">00</strong> COMBO</div>
+    </div>
+    <nav>
+      <button id="pause" class="icon" title="일시 정지 (Esc)" aria-label="일시 정지" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+      <button id="sound" class="icon" title="소리 끄기 (M)" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M15.5 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+      <button id="full" class="icon" title="전체 화면 (F)" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path class="on" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="off" d="M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4"/></svg></button>
+    </nav>
+  </header>
+  <section id="home">
+    <div id="motes" aria-hidden="true"></div>
+    <div class="launch">
+      <h1 aria-label="Final Strike">
+        <svg id="title" viewBox="0 0 452 219" role="img" aria-label="Final Strike">
+          <defs>
+            <path id="T" d="M0 0H76V22H51V100H25V22H0Z"/>
+            <path id="I" d="M0 0H26V100H0Z"/>
+            <mask id="wear"><rect width="100%" height="100%" fill="white"/><path fill="black" id="scratches"/></mask>
+          </defs>
+          <g transform="translate(43 4) skewX(-11)" mask="url(#wear)" fill-rule="evenodd">
+            <g fill="#fffdf2">
+              <path d="M0 0H67L63 22H26V41H58V62H26V100H0Z"/>
+              <use href="#I" x="71"/>
+              <path d="M104 0H130L154 48V0H178V100H154L128 50V100H104Z"/>
+              <path d="M203 0H239L261 100H234L231 82H209L206 100H180ZM220 22L212 63H228Z"/>
+              <path d="M264 0H290V78H332L327 100H264Z"/>
+            </g>
+            <g transform="translate(0 106)" fill="var(--gold)">
+              <path d="M14 0H74L70 22H26V38H60L72 50V86L58 100H0L4 78H46V60H12L0 48V14Z"/>
+              <use href="#T" x="76"/>
+              <path d="M156 0H219L232 13V50L220 62L236 100H207L194 66H182V100H156ZM182 21V45H206V21Z"/>
+              <use href="#I" x="240"/>
+              <path d="M273 0H299V39L320 0H349L319 48L349 100H319L299 61V100H273Z"/>
+              <path d="M352 0H420L416 22H378V39H411V60H378V78H422L417 100H352Z"/>
+            </g>
+          </g>
+        </svg>
+      </h1>
+      <button id="start" class="go"><svg viewBox="0 0 24 24" width="22" fill="currentColor" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg>배틀 시작<span>ENTER ↵</span></button>
+    </div>
+    <footer>
+      <div id="legend">
+        <div><kbd>P</kbd>펀치</div><div><kbd>K</kbd>발차기</div>
+        <div><kbd>P</kbd><em>+</em><kbd>SPACE</kbd>강펀치</div>
+        <div><kbd>K</kbd><em>+</em><kbd>SPACE</kbd>강발차기</div>
+        <div><kbd>P</kbd><svg viewBox="0 0 24 20" aria-hidden="true"><path d="m3 4 6 6-6 6m9-12 6 6-6 6"/></svg>주먹 연타</div>
+        <div><kbd>SPACE</kbd>높은 점프</div>
+      </div>
+      <button id="help"><span>?</span> 조작법</button>
+    </footer>
+  </section>
+  <div id="battle" hidden>
+    <div id="track"><b id="progress"></b></div>
+    <div id="steps"><b id="step">01</b> / <span id="total"></span></div>
+    <div id="cue" hidden aria-live="polite">
+      <div id="motion">
+        <div id="keys"></div>
+        <div id="caption"></div>
+        <div id="timer"><div></div></div>
+        <div id="pips"></div>
+      </div>
+    </div>
+    <div id="reaction" hidden></div>
+    <div id="touch" hidden>
+      <button data-action="KeyP"><b>P</b>펀치</button>
+      <button data-action="Space"><b>SPACE</b>점프 / 강공격</button>
+      <button data-action="KeyK"><b>K</b>발차기</button>
+    </div>
+  </div>
+  <section id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="heading">
+    <div>
+      <div id="eyebrow"></div>
+      <h2 id="heading"></h2>
+      <div id="details"></div>
+      <div class="actions"><button class="go" id="primary"></button><button id="secondary"></button></div>
+    </div>
+  </section>
+</main>
+<script src="battle.js"></script>
+</body>
+</html>
