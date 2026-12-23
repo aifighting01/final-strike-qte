@@ -50,8 +50,69 @@ for(let j=0;j<45;j++){
  $('motes').append(m);
 }
 $('total').textContent=cues.length;
+// Use a separate clock for the heartbeat so it never follows slow motion.
+let muted=false, audio, beatBuffer, activeBeat, nextBeat=0, fadeStart=0;
+function enableHeartbeat(){
+ if(muted)return;
+ try{
+  if(!audio){
+   const Audio=window.AudioContext||window.webkitAudioContext;
+   if(!Audio)return;
+   audio=new Audio();
+   const rate=audio.sampleRate;
+   beatBuffer=audio.createBuffer(1,Math.ceil(rate*.41),rate);
+   const samples=beatBuffer.getChannelData(0);
+   // Two soft, descending knocks. Upper harmonics carry on small speakers.
+   function knock(offset,hz,level,decay){
+    let phase=0;
+    for(let i=Math.round(offset*rate);i<samples.length;i++){
+     const t=i/rate-offset;
+     phase+=2*Math.PI*hz*(1+.62*Math.exp(-t*30))/rate;
+     const env=level*(1-Math.exp(-t*310))*Math.exp(-t*decay);
+     samples[i]+=env*(Math.sin(phase)+.46*Math.sin(2*phase)+.24*Math.sin(3*phase));
+    }
+   }
+   knock(0,67,.18,22);
+   knock(.165,84,.125,29);
+  }
+  if(audio.state!=='running')audio.resume().catch(()=>{});
+ }catch{ /* The film still plays when Web Audio is unavailable. */ }
+}
+function stopBeat(){
+ nextBeat=0;
+ if(!activeBeat)return;
+ const {source,gain}=activeBeat,now=audio.currentTime;
+ gain.gain.linearRampToValueAtTime(0,now+.018);
+ source.stop(now+.02);
+ activeBeat=null;
+}
+function heartbeat(){
+ if(muted||!beatBuffer||audio.state!=='running'||audio.currentTime<nextBeat)return;
+ const source=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime;
+ source.buffer=beatBuffer;
+ source.connect(gain).connect(audio.destination);
+ source.onended=()=>{if(activeBeat?.source===source)activeBeat=null};
+ activeBeat={source,gain};
+ source.start();
+ nextBeat=now+.46+.32*Math.max(0,seconds/cues[index].seconds);
+}
+function syncSound(){
+ const slow=state==='cue'||(state==='paused'&&resumeState==='cue');
+ if(!slow&&v.muted&&!muted){
+  fadeStart=performance.now();
+  v.volume=0;
+ }
+ v.muted=muted||slow;
+ if(muted||state!=='cue')stopBeat();
+}
+function filmVolume(now,t){
+ // Fade out before slowing down, then restore the impact at normal speed.
+ const untilCue=index<cues.length?cues[index].start-t:Infinity;
+ const level=Math.max(0,Math.min(1,untilCue/.075,(now-fadeStart)/65));
+ if(v.volume!==level)v.volume=level;
+}
 function setMode(mode){
- state=mode;document.body.dataset.mode=mode;
+ state=mode;document.body.dataset.mode=mode;syncSound();
  const game=modes.includes(mode);
  $('brand').hidden=game;$('hud').hidden=!game;$('pause').hidden=!game;
  $('battle').hidden=!game;$('panel').hidden=game||mode==='home';
@@ -103,6 +164,7 @@ function play(){
  v.play().catch(e=>{if(e.name!=='AbortError'&&modes.includes(state))pauseGame()});
 }
 function start(){
+ enableHeartbeat();
  pose.hidden=true;
  if(v.error)return handleError();
  resetUI();index=combo=best=misses=0;hp=3;
@@ -116,6 +178,7 @@ function pauseGame(){
  dialog('paused','PAUSED','일시 정지','진행도 <strong>'+index+' / '+cues.length+'</strong>　 남은 체력 <strong>'+hp+' / 3</strong><br>Enter 또는 Esc로 계속할 수 있어요.','계속하기',resume,'시작 화면',home);
 }
 function resume(){
+ enableHeartbeat();
  previous=performance.now();retryAt=previous+pausedRetry;setMode(resumeState);
  if(seekThen&&!v.seeking)finishSeek();else if(!seekThen)play();
 }
@@ -143,8 +206,9 @@ function openCue(){
  $('caption').innerHTML='<span>'+c.name+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'지금 누르세요')+'</b>';
  $('pips').innerHTML=c.rush?'<i></i>'.repeat(c.n):'';
  seconds=c.seconds;previous=performance.now();
+ setMode('cue');heartbeat();
  v.playbackRate=Math.min(1,Math.max(.25,(c.end-v.currentTime)/seconds));
- setMode('cue');drawInput();drawTimer();
+ drawInput();drawTimer();
 }
 function drawTimer(){
  const left=Math.max(0,seconds/cues[index].seconds);
@@ -168,7 +232,7 @@ function showFeedback(text,bad=false,reason=''){
 function success(){
  const c=cues[index];buffer=0;bufferKey='';drawInput();
  index++;combo++;best=Math.max(best,combo);
- setMode('play');hud();v.playbackRate=1;
+ v.playbackRate=1;setMode('play');hud();
  showFeedback(c.type==='PK'?'GRAB!':c.second?'POWER!':c.rush?'RUSH!':c.type==='J'?'JUMP!':'HIT!');
  pop($('chain'));
  if(v.paused)play();
@@ -180,6 +244,7 @@ function fail(reason){
  retryAt=performance.now()+880;
 }
 function retry(){
+ if(state==='lost')enableHeartbeat();
  const c=cues[index];clearInput();reaction.hidden=true;setMode('play');
  seekThen='retry';v.currentTime=Math.max(0,c.start-.24);
 }
@@ -228,13 +293,15 @@ function tick(now){
  const t=v.currentTime;
  $('progress').style.transform='scaleX('+Math.min(1,t/(v.duration||82.5))+')';
  if(state==='play'){
+ filmVolume(now,t);
  if(index===cues.length){if(t>=78.78)holdPose();return}
  if(t>=cues[index].start)openCue();
  return;
  }
  const c=cues[index];
  const delta=Math.max(0,now-previous)/1000;previous=now;
- if(!v.paused&&v.readyState<3)return;
+ if(!v.paused&&v.readyState<3){stopBeat();return}
+ heartbeat();
  if(c.rush){
    // Follow video time so a stall or a pause cannot consume the input window.
    seconds=c.seconds*(c.end-t)/(c.end-c.start);
@@ -250,8 +317,9 @@ function tick(now){
  if(seconds<=0&&!buffer)fail('시간 초과');
 }
 function toggleMute(){
- v.muted=!v.muted;$('sound').classList.toggle('active',v.muted);
- const s=v.muted?'소리 켜기':'소리 끄기';$('sound').title=s+' (M)';$('sound').setAttribute('aria-label',s);
+ muted=!muted;enableHeartbeat();syncSound();
+ $('sound').classList.toggle('active',muted);
+ const s=muted?'소리 켜기':'소리 끄기';$('sound').title=s+' (M)';$('sound').setAttribute('aria-label',s);
 }
 async function toggleScreen(){
  try{if(document.fullscreenElement)await document.exitFullscreen();else await $('arena').requestFullscreen()}catch{$('full').hidden=true}
