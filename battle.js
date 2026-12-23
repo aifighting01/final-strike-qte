@@ -106,6 +106,8 @@ for(let j=0;j<45;j++){
 // Decode only the chosen stage, at its native rate, including offline play.
 const loopTime=2.048,preRoll=.14;
 let decoded=null,decoding=-1,tail=null,filmGain=null;
+const beatRelease=.18, filmRise=.25;
+let inputGain=null, filmLevel=1, riseStart=-Infinity, riseFrom=1;
 let slow=false,retrying=false;
 // Spend only spare film time on the natural-speed lead-in. Preserve the full
 // response window, with headroom above the browser's minimum playback rate.
@@ -157,18 +159,15 @@ function enableHeartbeat(){
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return;
    audio=new Audio({latencyHint:'interactive'});
-   // Some phones keep the element at full volume. Automate its Web Audio
-   // gain there. Leave local-file playback on the native audio path.
-   if(location.protocol==='https:'){
-    v.volume=.5;
-    if(v.volume===1){
-     try{
-      const bus=audio.createGain();
-      audio.createMediaElementSource(v).connect(bus).connect(audio.destination);
-      filmGain=bus;
-     }catch{}
-    }
-    v.volume=1;
+   // Separate the input fade from the next cue's fade-out. Run the
+   // transition on the audio clock even if video frames arrive late.
+   if(location.protocol==='https:'||location.protocol==='http:'){
+    try{
+     const bus=audio.createGain(),rise=audio.createGain();
+     bus.connect(rise).connect(audio.destination);
+     audio.createMediaElementSource(v).connect(bus);
+     filmGain=bus;inputGain=rise;v.volume=1;
+    }catch{} // Local files and unsupported browsers use element volume.
    }
    beatBuffers=recordings.map(str=>{
     const bytes=Uint8Array.from(atob(str),c=>c.charCodeAt(0));
@@ -185,11 +184,15 @@ function enableHeartbeat(){
 function stopBeat(release=.018){
  nextBeat=0;
  if(!activeBeat)return;
+ if(activeBeat.fading&&release>=beatRelease)return;
  const {source,gain}=activeBeat,now=audio.currentTime;
- gain.gain.setValueAtTime(gain.gain.value,now);
+ const amount=gain.gain.value;
+ gain.gain.cancelScheduledValues(now);
+ gain.gain.setValueAtTime(amount,now);
  gain.gain.linearRampToValueAtTime(0,now+release);
  source.stop(now+release+.005);
- activeBeat=null;
+ if(release>=beatRelease)activeBeat.fading=true;
+ else activeBeat=null;
 }
 // Crossfade into a loop made from this exact scene. It runs independently
 // of film time, so neither dialogue nor the upcoming strike plays twice.
@@ -239,19 +242,36 @@ function syncSound(){
  const hit=tail&&((state==='play'&&tail.index!==index)||
   (state==='cue'&&cues[index].rush&&!slow));
  if(!slow&&!muted&&(v.muted||hit)){
-  // Restore before unmuting. A frame-driven fade can miss the entire
-  // transient on a busy device. The waiting bed still fades out.
   setFilmLevel(1);
  }
  v.muted=muted||slow;
- if(muted||state!=='cue')stopBeat(!muted&&state==='play' ? .045 : .018);
+ if(muted||state!=='cue')stopBeat(!muted&&state==='play' ? beatRelease : .018);
  if(muted||!modes.includes(state))endTail();
- else if(hit)endTail(.085);
+ else if(hit)endTail(beatRelease);
  else if(retrying)startTail();
 }
+// Crossfade only when a correct input releases a waiting shot. Extra
+// buffered taps keep the same soundtrack playing at its current level.
+function fadeInOnInput(){
+ if(muted||(!slow&&filmLevel>=1))return;
+ riseStart=performance.now();
+ riseFrom=slow?0:inputGain?filmLevel*inputGain.gain.value:v.volume;
+ if(!inputGain)return;
+ const param=inputGain.gain,now=audio.currentTime;
+ param.cancelScheduledValues(now);
+ param.setValueAtTime(riseFrom,now);
+ param.linearRampToValueAtTime(riseFrom+(1-riseFrom)*.35,now+.045);
+ param.linearRampToValueAtTime(1,now+filmRise);
+}
 function setFilmLevel(level){
- if(filmGain)filmGain.gain.setTargetAtTime(level,audio.currentTime,.005);
- else if(v.volume!==level)v.volume=level;
+ filmLevel=level;
+ if(filmGain){filmGain.gain.setTargetAtTime(level,audio.currentTime,.005);return}
+ const t=Math.max(0,(performance.now()-riseStart)/1000);
+ if(t<filmRise){
+  const x=t<.045 ? .35*t/.045 : .35+.65*(t-.045)/(filmRise-.045);
+  level*=riseFrom+(1-riseFrom)*x;
+ }
+ if(v.volume!==level)v.volume=level;
 }
 // Open the film channel before contact, including late button presses.
 // Every impact is the original audio in the playing MP4.
@@ -320,6 +340,8 @@ function clearInput(){
 }
 function resetUI(){
  stopImpact(false);
+ riseStart=-Infinity;
+ if(inputGain){inputGain.gain.cancelScheduledValues(audio.currentTime);inputGain.gain.value=1}
  retrying=false;
  clearInput();reaction.hidden=true;feedbackEnd=0;seekThen=null;
  $('caption').textContent='';v.pause();v.playbackRate=1;
@@ -504,6 +526,7 @@ function checkContact(t){
 function success(){
  retrying=false;
  const c=cues[index];buffer=0;bufferKey='';drawInput();
+ if(!c.rush)fadeInOnInput();
  if(!c.rush&&slow&&v.currentTime>c.end+.022)v.currentTime=c.end;
  index++;combo++;best=Math.max(best,combo);
  v.playbackRate=1;setMode('play');hud();
@@ -610,8 +633,9 @@ function press(k){
  if(c.rush&&(v.seeking||v.readyState<3||(v.paused&&!rushHold)))return;
  if(k!==c.key||(k!=='Space'&&held.has('Space')))return fail('잘못된 키');
  if(!c.rush)return success();
+ if(count===landed)fadeInOnInput();
  count++;rushIdle=0;retrying=false;
- stopBeat(.04);
+ stopBeat(beatRelease);
  $('caption').lastElementChild.textContent=count+' / '+c.n+'회';
  $('pips').children[count-1].classList.add('lit');
  pop($('keys').firstElementChild);
