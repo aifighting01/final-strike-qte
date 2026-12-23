@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FINAL STRIKE • QTE BATTLE</title>
+<title>BBANANA GIRL • QTE BATTLE</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="battle.css?v=4">
+<link rel="stylesheet" href="battle.css?v=6">
 </head>
 <body data-mode="home">
 <main id="arena">
@@ -13,6 +13,14 @@
   <div id="poster" aria-hidden="true"></div>
   <div id="loading" hidden role="status">영상 불러오는 중…</div>
   <div id="shade"></div>
+  <svg id="shock" aria-hidden="true" viewBox="0 0 1000 500" preserveAspectRatio="none">
+    <defs><g id="rays">
+      <path fill="#fff4d4" d="M0 27L205 118L0 38Z M0 66L318 191L0 72Z M0 132L168 175L0 148Z M0 164L232 210L0 169Z M0 231L112 238L0 234Z M24 0L226 108L43 0Z M195 0L322 108L201 0Z"/>
+      <path fill="#ffd238" d="M0 48L250 150L0 53Z M0 101L128 142L0 116Z M0 197L180 220L0 208Z M102 0L260 94L118 0Z"/>
+    </g></defs>
+    <use href="#rays"/><use href="#rays" transform="translate(1000 0) scale(-1 1)"/>
+    <use href="#rays" transform="translate(0 500) scale(1 -1)"/><use href="#rays" transform="translate(1000 500) scale(-1 -1)"/>
+  </svg>
   <header>
     <div id="brand"><svg viewBox="0 0 48 32" fill="currentColor" aria-hidden="true"><path d="M0 30 15 2h9L9 30zm12 0L27 2h9L21 30zm12 0L39 2h9L33 30Z"/></svg>QTE BATTLE</div>
     <div id="hud" hidden>
@@ -28,28 +36,30 @@
   <section id="home">
     <div id="motes" aria-hidden="true"></div>
     <div class="launch">
-      <h1 aria-label="Final Strike">
-        <svg id="title" viewBox="0 0 452 219" role="img" aria-label="Final Strike">
+      <h1 aria-label="BBANANA GIRL">
+        <svg id="title" viewBox="0 0 452 219" role="img" aria-label="BBANANA GIRL">
           <defs>
-            <path id="T" d="M0 0H76V22H51V100H25V22H0Z"/>
-            <path id="I" d="M0 0H26V100H0Z"/>
+            <path id="B" d="M0 0H44L55 10V37L48 44L56 51V80L45 91H0ZM19 17V36H34L36 34V19L34 17ZM19 53V74H35L37 72V55L35 53Z"/>
+            <path id="A" d="M0 91L13 0H45L58 91H38L36 73H21L19 91ZM23 56H34L29 15Z"/>
+            <path id="N" d="M0 0H21L39 48V0H57V91H37L18 44V91H0Z"/>
             <mask id="wear"><rect width="100%" height="100%" fill="white"/><path fill="black" id="scratches"/></mask>
           </defs>
-          <g transform="translate(43 4) skewX(-11)" mask="url(#wear)" fill-rule="evenodd">
-            <g fill="#fffdf2">
-              <path d="M0 0H67L63 22H26V41H58V62H26V100H0Z"/>
-              <use href="#I" x="71"/>
-              <path d="M104 0H130L154 48V0H178V100H154L128 50V100H104Z"/>
-              <path d="M203 0H239L261 100H234L231 82H209L206 100H180ZM220 22L212 63H228Z"/>
-              <path d="M264 0H290V78H332L327 100H264Z"/>
+          <g transform="translate(42 4) skewX(-10)" mask="url(#wear)" fill-rule="evenodd">
+            <g fill="var(--gold)">
+              <use href="#B"/><use href="#B" x="60"/>
+              <use href="#A" x="119"/><use href="#N" x="180"/>
+              <use href="#A" x="240"/><use href="#N" x="301"/><use href="#A" x="361"/>
             </g>
-            <g transform="translate(0 106)" fill="var(--gold)">
-              <path d="M14 0H74L70 22H26V38H60L72 50V86L58 100H0L4 78H46V60H12L0 48V14Z"/>
-              <use href="#T" x="76"/>
-              <path d="M156 0H219L232 13V50L220 62L236 100H207L194 66H182V100H156ZM182 21V45H206V21Z"/>
-              <use href="#I" x="240"/>
-              <path d="M273 0H299V39L320 0H349L319 48L349 100H319L299 61V100H273Z"/>
-              <path d="M352 0H420L416 22H378V39H411V60H378V78H422L417 100H352Z"/>
+            <g transform="translate(0 98)" fill="#fff">
+              <path d="M15 0H85L99 14V36H68V29L64 25H36L31 30V80L36 85H68V68H49V46H99V110H15L0 95V15Z"/>
+              <path d="M106 0H138V110H106Z"/>
+              <path d="M145 0H229L244 15V55L230 69L251 110H215L197 73H177V110H145ZM177 25V49H209L213 45V29L209 25Z"/>
+              <path d="M254 0H286V83H332V110H254Z"/>
+              <g fill="var(--gold)">
+                <rect x="340" width="21" height="110"/>
+                <rect x="369" width="21" height="110"/>
+                <rect x="398" width="21" height="110"/>
+              </g>
             </g>
           </g>
         </svg>
@@ -101,6 +111,6 @@
   </section>
 </main>
 <script async id="ambience" src="ambience.js?v=1"></script>
-<script src="battle.js?v=5"></script>
+<script src="battle.js?v=6"></script>
 </body>
 </html>
