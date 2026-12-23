@@ -134,6 +134,62 @@ h2{font-size:clamp(30px,min(5vw,9vh),100px);margin:.16em 0 .45em;letter-spacing:
  body[data-mode=help] .actions{margin-top:2vh}
 }
 
-#touch button[data-action=KeyP]{white-space:nowrap;min-width:76px}
+#touch button[data-action=KeyP],#touch button[data-action=KeyK]{white-space:nowrap;min-width:76px}
 
 #pose{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030505;pointer-events:none}
+/* Stage select */
+#poster{display:none;position:absolute;inset:0 0 0 29%;background-position:50% 32%;background-size:cover;mask-image:linear-gradient(90deg,transparent,#000 41%);filter:brightness(1.12)}
+#poster[data-stage="2"]{left:34%;background-position:24% 31%}
+body:is([data-mode=home],[data-mode=help]) #poster{display:block}
+body:is([data-mode=home],[data-mode=help]) #film{visibility:hidden}
+body:is([data-mode=home],[data-mode=help]) #shade{background:linear-gradient(0deg,#030707 0%,#030707d9 15%,transparent 52%,#0002 80%,#0008)}
+#home .launch{top:39%;bottom:auto;left:6vw;transform:translateY(-50%);width:min(37vw,66vh)}
+#home h1{margin-bottom:3.6vh}
+#home footer{display:block;border:0;padding:0;bottom:max(5vh,env(safe-area-inset-bottom));left:6vw;right:6vw}
+.selector{display:flex;gap:1em;align-items:center;margin-bottom:1.35vh}
+.selector h2{font:900 clamp(15px,1.35vw,28px)/1.1 Arial,"Malgun Gothic",sans-serif;letter-spacing:-.055em;margin:0}
+.selector h2:before{content:"";display:inline-block;background:var(--gold);width:.28em;height:.88em;transform:skew(-12deg);margin-right:.5em;vertical-align:-.035em}
+#selection{color:#cecfcf;letter-spacing:.1em;font:700 clamp(10px,.86vw,16px)/1 Arial}
+#help{margin-left:auto}
+#maps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.12vw}
+#maps button{position:relative;isolation:isolate;height:min(17.8vh,12vw);min-height:54px;padding:0 7% min(2.1vh,1.7vw);align-items:end;justify-content:start;gap:6%;overflow:hidden;border:1px solid #ffffff5c;background:#10191a;transform:skewX(-6deg)}
+#maps img,#maps button:before{position:absolute;height:100%;width:108%;left:-4%;top:0;z-index:-2;object-fit:cover;transform:skewX(6deg);filter:saturate(.63) brightness(.83);transition:.25s}
+#maps button:before{content:'';background:linear-gradient(0deg,#020709f2,transparent 92%);z-index:-1}
+#maps button[aria-pressed=true]{border-color:var(--gold);outline:2px solid var(--gold);outline-offset:-2px}
+#maps button[aria-pressed=true]:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+#maps button[aria-pressed=true]:after{content:"";position:absolute;right:0;top:0;width:10%;aspect-ratio:1;clip-path:polygon(0 0,100% 0,100% 100%);background:var(--gold)}
+#maps button[aria-pressed=true] img,#maps button:hover img{filter:brightness(1.18);transform:skewX(6deg) scale(1.07)}
+#maps b{color:#eee;font:italic 1000 clamp(21px,3vw,70px)/.87 Arial;letter-spacing:-.07em}
+#maps strong{font-size:clamp(15px,1.72vw,40px);line-height:1;letter-spacing:-.05em;transform:skewX(6deg)}
+#maps b,#maps strong{text-shadow:0 2px 6px #000}
+#maps button[aria-pressed=true] b{color:var(--gold)}
+#maps button:focus-visible{outline-offset:3px}
+@media(max-height:520px) and (orientation:landscape){
+ #home .launch{top:39%;width:min(34vw,55vh)}
+ #home h1{margin-bottom:2.5vh}
+ #home footer{bottom:max(3.6vh,env(safe-area-inset-bottom))}
+ #home #start{height:clamp(35px,10vh,46px);min-width:145px;font-size:15px}
+ .selector{margin-bottom:1vh}
+ #help{padding:4px 10px;font-size:12px}
+ #maps button{height:18.5vh;min-height:44px}
+}
+@media(max-aspect-ratio:1/1){
+ body:is([data-mode=home],[data-mode=help]) #poster{inset:0 0 30%;background-position:51% 30%;mask-image:linear-gradient(#000 50%,transparent 96%)}
+ #poster[data-stage="2"]{background-position:35% 30%!important}
+ body[data-mode=home] #shade{background:linear-gradient(0deg,#020707 25%,transparent 70%,#0006)}
+ #home .launch{top:auto;bottom:37%;width:min(74vw,44vh);left:7vw;transform:none}
+ #home h1{margin-bottom:2vh}
+ #home #start{height:clamp(38px,6vh,60px);min-width:165px}
+ #home footer{bottom:max(4vh,env(safe-area-inset-bottom))}
+ #maps{grid-template-columns:1fr 1fr;gap:1.3vh 2.3vw}
+ #maps button{height:11vh;min-height:0;padding:0 8% 1.6vh}
+ #maps b{font-size:min(7vw,4vh)}
+ #maps strong{font-size:min(4.1vw,2.5vh)}
+ .selector{gap:9px;margin-bottom:1vh}
+ #selection{font-size:10px;letter-spacing:.025em;white-space:nowrap}
+ #help{font-size:12px;padding:5px 8px;gap:4px}
+}
+@media(max-width:354px){
+ #selection{display:none}
+ #home .launch{bottom:39%}
+}

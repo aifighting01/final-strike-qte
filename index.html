@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FINAL STRIKE • QTE BATTLE</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="battle.css?v=2">
+<link rel="stylesheet" href="battle.css?v=4">
 </head>
 <body data-mode="home">
 <main id="arena">
-  <video id="film" playsinline preload="metadata" poster="cover.jpg" disablepictureinpicture src="KIM04.mp4"></video>
+  <video id="film" playsinline preload="none" disablepictureinpicture></video>
+  <div id="poster" aria-hidden="true"></div>
   <div id="loading" hidden role="status">영상 불러오는 중…</div>
   <div id="shade"></div>
   <header>
@@ -56,16 +57,21 @@
       <button id="start" class="go"><svg viewBox="0 0 24 24" width="22" fill="currentColor" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg>배틀 시작<span>ENTER ↵</span></button>
     </div>
     <footer>
+      <div class="selector"><h2>스테이지 선택</h2><span id="selection"></span>
+       <button id="help"><span>?</span> 조작법</button>
+      </div>
+      <div id="maps" role="group" aria-label="스테이지 선택"></div>
+    </footer>
+    <div hidden>
       <div id="legend">
-        <div><kbd>P</kbd>펀치 / 팔꿈치</div><div><kbd>K</kbd>발차기</div>
+        <div><kbd>P</kbd>펀치 / 팔꿈치</div><div><kbd>K</kbd>발차기 / 무릎</div>
         <div><kbd>P</kbd><em>+</em><kbd>SPACE</kbd>강펀치</div>
         <div><kbd>K</kbd><em>+</em><kbd>SPACE</kbd>강발차기</div>
         <div><kbd>P</kbd><svg viewBox="0 0 24 20" aria-hidden="true"><path d="m3 4 6 6-6 6m9-12 6 6-6 6"/></svg>주먹 연타</div>
         <div><kbd>SPACE</kbd>높은 점프</div>
         <div><kbd>P</kbd><em>+</em><kbd>K</kbd>꺾기 / 던지기</div>
       </div>
-      <button id="help"><span>?</span> 조작법</button>
-    </footer>
+    </div>
   </section>
   <div id="battle" hidden>
     <div id="track"><b id="progress"></b></div>
@@ -82,7 +88,7 @@
     <div id="touch" hidden>
       <button data-action="KeyP"><b>P</b>펀치·팔꿈치</button>
       <button data-action="Space"><b>SPACE</b>점프 / 강공격</button>
-      <button data-action="KeyK"><b>K</b>발차기</button>
+      <button data-action="KeyK"><b>K</b>발차기·무릎</button>
     </div>
   </div>
   <section id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="heading">
@@ -94,6 +100,6 @@
     </div>
   </section>
 </main>
-<script src="battle.js?v=3"></script>
+<script src="battle.js?v=4"></script>
 </body>
 </html>
