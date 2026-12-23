@@ -1,4 +1,4 @@
-:root{color-scheme:dark;--gold:#ffd238;--ink:#0b0e0e;--ice:#7cf8ee;--gutter:5vw;--unit:min(1vw,1.78vh);--in:cubic-bezier(0,0,0,1);--out:cubic-bezier(.55,0,.9,.45)}
+:root{color-scheme:dark;--gold:#ffd238;--rush:#ff8035;--ink:#0b0e0e;--ice:#7cf8ee;--gutter:5vw;--unit:min(1vw,1.78vh);--in:cubic-bezier(0,0,0,1);--out:cubic-bezier(.55,0,.9,.45)}
 *{box-sizing:border-box}
 body{margin:0;background:#030606;color:white;font:16px/1.45 Arial,"Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden;touch-action:manipulation}
 [hidden]{display:none!important}
@@ -81,12 +81,30 @@ kbd{font:800 .94em/1 Arial,sans-serif;border-radius:5px;display:inline-grid;plac
 #cue.rush #keys{animation:zoom .12s var(--in) both}
 #cue.rush #caption b{font-variant-numeric:tabular-nums}
 #cue.rush #caption>*{animation:enter .10s var(--in) both}
-#cue.rush #timer{height:.28em}
+#cue.rush #timer{height:.24em}
+#cue.rush #caption span{color:#ff994f;text-shadow:0 1px 3px #000,0 2px 8px #000}
+#cue.rush #keys kbd,#touch.rush [data-action=KeyP],#legend .rush kbd{
+ color:#241004;background:linear-gradient(#ff9c4b,#ff6b1c);border-color:#ffcc95;
+ box-shadow:0 .10em #a5350c,0 .13em .32em #0009;transition:none
+}
+#cue.rush #keys kbd{padding:0 .36em}
+#cue.rush #keys kbd:after{content:"»";font:bold .88em Arial;margin-left:.12em}
+#cue.rush #keys kbd{display:inline-flex;align-items:center;justify-content:center}
+#touch.rush [data-action=KeyP]{font-weight:900;box-shadow:0 3px #ad3809,0 0 16px #ff680077}
+#cue.rush #keys kbd.down,#touch.rush [data-action=KeyP].down{
+ background:#ffb567;box-shadow:inset 0 2px 3px #ab410d66;transform:translateY(2px)
+}
+#reaction.rush,#legend .rush svg{color:var(--rush)}
+#cue.rush #pips i{height:.46em}
+#cue.rush #pips i.lit{border-color:#ffb26c}
+#cue.rush.low #timer div{background:#ff8035}
+#cue.rush.charged #timer{visibility:hidden}
+#cue.rush.charged #pips i{background:#ffae66}
 #cue.rush #pips i:not(.lit){background:#1a1816bd}
 @media(prefers-reduced-motion:no-preference){
  #cue.rush #pips i:first-child:not(.lit),#cue.rush #pips i.lit+i:not(.lit){animation:tempo .22s ease-out infinite}
 }
-@keyframes tempo{0%{border-color:var(--gold);box-shadow:0 0 .3em var(--gold)}100%{box-shadow:none}}
+@keyframes tempo{0%{border-color:var(--rush);box-shadow:0 0 .3em var(--rush)}100%{box-shadow:none}}
 #reaction{bottom:16%;transform:none;left:0;width:100%;font:italic 1000 clamp(30px,4vw,90px)/1 "Arial Black",Arial;color:var(--gold);letter-spacing:-.055em;text-shadow:0 3px 0 #0008,0 1px 20px #0009}
 #reaction.miss{color:#ff6558;animation:zoom .18s var(--in)}
 #reaction small{display:block;font:bold .43em "Malgun Gothic",sans-serif;color:white;margin:.7em 0 0;letter-spacing:0}
