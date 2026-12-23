@@ -98,8 +98,32 @@ for(let j=0;j<45;j++){
  m.style.cssText='left:'+rand()*100+'%;top:'+(rand()*115+5)+'%;height:'+size+'px;width:'+size+'px;animation-duration:'+(5+rand()*10)+'s;animation-delay:-'+rand()*14+'s';
  $('motes').append(m);
 }
+// Decode only the chosen stage, at its native rate, including offline play.
+const loopTime=2.048,preRoll=.14;
+let decoded=null,decoding=-1,tail=null,filmGain=null;
+let slow=false,retrying=false,levelNow=1,returnFrom=1;
+// Spend only spare film time on the natural-speed lead-in. Preserve the full
+// response window, with headroom above the browser's minimum playback rate.
+function slowAt(c){
+ const spare=(c.end-c.start-.275*c.seconds)/.725;
+ return c.start+Math.max(0,Math.min(.23,spare));
+}
+async function prepareTails(){
+ const n=stage;
+ if(!window.filmTails||decoding===n)return;
+ decoding=n;decoded=null;
+ try{
+  const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const decoder=new Decoder(1,1,16000);
+  const bytes=Uint8Array.from(atob(window.filmTails[n]),ch=>ch.charCodeAt(0));
+  const track=await decoder.decodeAudioData(bytes.buffer);
+  if(n===stage)decoded=track;
+ }catch{if(n===stage)decoding=-1}
+}
+$('ambience').addEventListener('load',prepareTails);
 function chooseStage(i,focus=false){
  stage=i;cues=stages[i].cues;
+ prepareTails();
  $('total').textContent=cues.length;
  $('selection').textContent='STAGE '+pad(i+1)+'  /  '+cues.length+' QTE';
  $('poster').style.backgroundImage='url('+stages[i].art+'.jpg)';
@@ -123,6 +147,19 @@ function enableHeartbeat(){
    const Audio=window.AudioContext||window.webkitAudioContext;
    if(!Audio)return;
    audio=new Audio();
+   // Some phones keep the element at full volume. Automate its Web Audio
+   // gain there. Leave local-file playback on the native audio path.
+   if(location.protocol==='https:'){
+    v.volume=.5;
+    if(v.volume===1){
+     try{
+      const bus=audio.createGain();
+      audio.createMediaElementSource(v).connect(bus).connect(audio.destination);
+      filmGain=bus;
+     }catch{}
+    }
+    v.volume=1;
+   }
    beatBuffers=recordings.map(str=>{
     const bytes=Uint8Array.from(atob(str),c=>c.charCodeAt(0));
     const pcm=new DataView(bytes.buffer);
@@ -135,15 +172,49 @@ function enableHeartbeat(){
   if(audio.state!=='running')audio.resume().catch(()=>{});
  }catch{ /* The film still plays when Web Audio is unavailable. */ }
 }
-function stopBeat(){
+function stopBeat(release=.018){
  nextBeat=0;
  if(!activeBeat)return;
  const {source,gain}=activeBeat,now=audio.currentTime;
- gain.gain.linearRampToValueAtTime(0,now+.018);
- source.stop(now+.02);
+ gain.gain.setValueAtTime(gain.gain.value,now);
+ gain.gain.linearRampToValueAtTime(0,now+release);
+ source.stop(now+release+.005);
  activeBeat=null;
 }
+// Crossfade into a loop made from this exact scene. It runs independently
+// of film time, so neither dialogue nor the upcoming strike plays twice.
+function startTail(lead=0){
+ if(muted||!decoded||!audio||audio.state!=='running'||index>=cues.length)return;
+ if(tail?.index===index&&tail.stage===stage)return;
+ endTail(.045);
+ const source=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime;
+ source.buffer=decoded;
+ source.loopStart=index*loopTime;
+ source.loopEnd=Math.min(decoded.duration,(index+1)*loopTime);
+ source.loop=true;
+ const attack=Math.max(.035,lead);
+ gain.gain.setValueAtTime(0,now);
+ gain.gain.linearRampToValueAtTime(.64,now+attack*.5);
+ gain.gain.linearRampToValueAtTime(.92,now+attack);
+ gain.gain.setTargetAtTime(.78,now+attack,.26);
+ source.connect(gain).connect(audio.destination);
+ source.start(now,source.loopStart);
+ tail={source,gain,index,stage};
+}
+function endTail(release=.024){
+ if(!tail)return;
+ const {source,gain}=tail,now=audio.currentTime;
+ const amount=gain.gain.value;
+ gain.gain.cancelScheduledValues(now);
+ gain.gain.setValueAtTime(amount,now);
+ gain.gain.linearRampToValueAtTime(amount*.32,now+release*.36);
+ gain.gain.linearRampToValueAtTime(0,now+release);
+ source.stop(now+release+.005);
+ tail=null;
+}
 function heartbeat(){
+ if(!slow)return;
+ startTail();
  if(muted||!beatBuffers||audio.state!=='running'||audio.currentTime<nextBeat)return;
  const source=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime;
  source.buffer=beatBuffers[beatIndex++%beatBuffers.length];
@@ -154,19 +225,46 @@ function heartbeat(){
  nextBeat=now+.46+.32*Math.max(0,seconds/cues[index].seconds);
 }
 function syncSound(){
- const slow=state==='cue'||(state==='paused'&&resumeState==='cue');
- if(!slow&&v.muted&&!muted){
+ if(state!=='cue'&&!(state==='paused'&&resumeState==='cue'))slow=false;
+ const hit=state==='play'&&tail&&tail.index!==index;
+ if(!slow&&!muted&&(v.muted||hit)){
   fadeStart=performance.now();
-  v.volume=0;
+  returnFrom=v.muted?0:levelNow;
+  setFilmLevel(returnFrom);
  }
  v.muted=muted||slow;
- if(muted||state!=='cue')stopBeat();
+ if(muted||state!=='cue')stopBeat(!muted&&state==='play' ? .045 : .018);
+ if(muted||!modes.includes(state))endTail();
+ else if(hit)endTail(.22);
+ else if(retrying)startTail();
+}
+function setFilmLevel(level){
+ levelNow=level;
+ if(filmGain)filmGain.gain.setTargetAtTime(level,audio.currentTime,.005);
+ else if(v.volume!==level)v.volume=level;
 }
 function filmVolume(now,t){
- // Fade out before slowing down, then restore the impact at normal speed.
- const untilCue=index<cues.length?cues[index].start-t:Infinity;
- const level=Math.max(0,Math.min(1,untilCue/.075,(now-fadeStart)/65));
- if(v.volume!==level)v.volume=level;
+ // Don't replay a stray syllable or impact from the short rewind on a miss.
+ if(retrying){
+  startTail();
+  if(tail){setFilmLevel(0);return}
+ }
+ const untilCue=index<cues.length?slowAt(cues[index])-t:Infinity;
+ if(untilCue<=preRoll&&v.readyState>=3)startTail(untilCue);
+ const fadeOut=tail?preRoll:.075;
+ const restore=Math.max(0,Math.min(1,(now-fadeStart)/60));
+ const level=returnFrom+(1-returnFrom)*Math.sin(restore*Math.PI/2);
+ const leave=Math.max(0,Math.min(1,untilCue/fadeOut));
+ setFilmLevel(Math.min(level,Math.sin(leave*Math.PI/2)));
+}
+function updateCueAudio(c,now,t){
+ if(!slow){
+  filmVolume(now,t);
+  if(t<slowAt(c))return;
+  slow=true;syncSound();
+  v.playbackRate=Math.min(1,Math.max(.25,(c.end-t)/Math.max(.01,seconds)));
+ }
+ heartbeat();
 }
 function setMode(mode){
  state=mode;document.body.dataset.mode=mode;syncSound();
@@ -203,6 +301,7 @@ function clearInput(){
  held.clear();pointers.clear();buffer=0;bufferKey='';drawInput();
 }
 function resetUI(){
+ retrying=false;
  clearInput();reaction.hidden=true;feedbackEnd=0;seekThen=null;
  $('caption').textContent='';v.pause();v.playbackRate=1;
 }
@@ -221,6 +320,7 @@ function play(){
 }
 function start(){
  enableHeartbeat();
+ prepareTails();
  pose.hidden=true;
  resetUI();index=combo=best=misses=0;hp=3;
  const src='KIM'+pad(stage+1)+'.mp4';
@@ -263,8 +363,7 @@ function openCue(){
  $('caption').innerHTML='<span>'+c.name+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'지금 누르세요')+'</b>';
  $('pips').innerHTML=c.rush?'<i></i>'.repeat(c.n):'';
  seconds=c.seconds;previous=performance.now();
- setMode('cue');heartbeat();
- v.playbackRate=Math.min(1,Math.max(.25,(c.end-v.currentTime)/seconds));
+ setMode('cue');updateCueAudio(c,previous,v.currentTime);
  drawInput();drawTimer();
 }
 function drawTimer(){
@@ -287,6 +386,7 @@ function showFeedback(text,bad=false,reason=''){
  void reaction.offsetWidth;reaction.hidden=false;feedbackEnd=performance.now()+(bad?890:535);
 }
 function success(){
+ retrying=false;
  const c=cues[index];buffer=0;bufferKey='';drawInput();
  index++;combo++;best=Math.max(best,combo);
  v.playbackRate=1;setMode('play');hud();
@@ -296,6 +396,7 @@ function success(){
 }
 function fail(reason){
  if(state!=='cue')return;
+ retrying=true;
  v.pause();v.playbackRate=1;clearInput();hp--;misses++;combo=0;
  setMode('miss');hud();showFeedback('MISS',true,reason+'　·　체력 −1');
  retryAt=performance.now()+880;
@@ -358,15 +459,18 @@ function tick(now){
  const c=cues[index];
  const delta=Math.max(0,now-previous)/1000;previous=now;
  if(!v.paused&&v.readyState<3){stopBeat();return}
- heartbeat();
  if(c.rush){
-   // Follow video time so a stall or a pause cannot consume the input window.
-   seconds=c.seconds*(c.end-t)/(c.end-c.start);
+   // During the natural lead-in, count real time. Then follow film time so
+   // pausing and network stalls cannot consume the remaining input window.
+   if(!slow)seconds-=delta;
+   else seconds=(c.end-t)/v.playbackRate;
+   updateCueAudio(c,now,t);
    drawTimer();
    if(t>=c.end)fail('시간 초과');
    return;
  }
  seconds-=delta;
+ updateCueAudio(c,now,t);
  // Guard the contact frame when the browser rounds very slow playback rates.
  if(t>=c.end&&!v.paused)v.pause();
  drawTimer();
