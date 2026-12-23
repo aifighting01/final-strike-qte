@@ -8,7 +8,8 @@ button:active{filter:brightness(.78)}
 button:disabled{cursor:wait;opacity:.6}
 #arena,#film,#shade,#home,#battle,#panel,#motes{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 #arena{isolation:isolate}
-#shock{position:absolute;left:50%;top:50%;translate:-50% -50%;opacity:0;pointer-events:none;overflow:hidden}
+#glint{background:radial-gradient(ellipse,#fff 28%,#ffffff90)}
+#glint,#shock{position:absolute;left:50%;top:50%;translate:-50% -50%;opacity:0;pointer-events:none;overflow:hidden}
 #loading{position:absolute;left:50%;top:40%;z-index:4;transform:translate(-50%,-50%);padding:10px 20px;background:#041012da;color:var(--gold);font-weight:bold;white-space:nowrap;border-radius:6px}
 #film{object-fit:contain;background:#030505;pointer-events:none}
 #shade{background:linear-gradient(#0009,transparent 17%,transparent 69%,#0008);pointer-events:none}
@@ -77,8 +78,15 @@ kbd{font:800 .94em/1 Arial,sans-serif;border-radius:5px;display:inline-grid;plac
 #pips i{height:.34em;flex:1;background:#0008;border:1px solid #fff8}
 #pips i.lit{background:var(--accent)}
 #cue.power #keys,#reaction:not(.miss){animation:impact .4s both}
-#cue.rush #keys{animation:zoom .29s var(--in) both}
+#cue.rush #keys{animation:zoom .12s var(--in) both}
 #cue.rush #caption b{font-variant-numeric:tabular-nums}
+#cue.rush #caption>*{animation:enter .10s var(--in) both}
+#cue.rush #timer{height:.28em}
+#cue.rush #pips i:not(.lit){background:#1a1816bd}
+@media(prefers-reduced-motion:no-preference){
+ #cue.rush #pips i:first-child:not(.lit),#cue.rush #pips i.lit+i:not(.lit){animation:tempo .22s ease-out infinite}
+}
+@keyframes tempo{0%{border-color:var(--gold);box-shadow:0 0 .3em var(--gold)}100%{box-shadow:none}}
 #reaction{bottom:16%;transform:none;left:0;width:100%;font:italic 1000 clamp(30px,4vw,90px)/1 "Arial Black",Arial;color:var(--gold);letter-spacing:-.055em;text-shadow:0 3px 0 #0008,0 1px 20px #0009}
 #reaction.miss{color:#ff6558;animation:zoom .18s var(--in)}
 #reaction small{display:block;font:bold .43em "Malgun Gothic",sans-serif;color:white;margin:.7em 0 0;letter-spacing:0}
@@ -137,7 +145,8 @@ h2{font-size:clamp(30px,min(5vw,9vh),100px);margin:.16em 0 .45em;letter-spacing:
 
 #touch button[data-action=KeyP],#touch button[data-action=KeyK]{white-space:nowrap;min-width:76px}
 
-#pose{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030505;pointer-events:none}
+#freeze{opacity:0}
+#freeze,#pose{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#030505;pointer-events:none}
 /* Stage select */
 #poster{display:none;position:absolute;inset:0 0 0 29%;background-position:50% 32%;background-size:cover;mask-image:linear-gradient(90deg,transparent,#000 41%);filter:brightness(1.12)}
 #poster[data-stage="2"]{left:34%;background-position:24% 31%}

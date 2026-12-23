@@ -1,82 +1,86 @@
 'use strict';
-// All timestamps use film time. A rush opens on the first swing and
-// accepts fresh P presses only while the flurry is visible.
-function strike(hit,type,lead=type.endsWith('+')?1.23:.94){
- const jump=type==='J', power=type.endsWith('+'), end=hit-.085;
- return {type,start:end-lead,end,hit,
+// Times in seconds, measured on the untrimmed web films at 30 fps.
+// Each strike locks the last few frames of the wind-up until the button
+// releases it. Keep reading time independent of how long a cut lasts.
+function strike(hit,type,lead){
+ const jump=type==='J', power=type.endsWith('+'), end=hit-(jump ? .085:.065);
+ const runway=jump ? .94:type[0]==='P' ? .135:.15;
+ return {type,start:end-Math.min(lead??runway,runway),end,hit,
   seconds:power?2.05:jump?1.7:1.55,key:jump?'Space':'Key'+type[0],
   second:power?'Space':null,name:jump?'높은 점프':(power?'강':'')+(type[0]==='P'?'펀치':'발차기')};
 }
-function elbow(hit,lead=.76){
- return {...strike(hit,'P',lead),name:'팔꿈치 공격'};
-}
-function rush(start,end,n){
- return {type:'P',key:'KeyP',name:'주먹 연타',rush:true,n,start,end,seconds:1.6+n*.24};
+function elbow(hit){return {...strike(hit,'P'),name:'팔꿈치 공격'}}
+function knee(hit){return {...strike(hit,'K'),name:'무릎 공격'}}
+const rushBeat=.24,rushGap=.30;
+function rush(first,last){
+ // Contact times bound the flurry. Longer shots need sustained input.
+ const n=Math.max(2,1+Math.round((last-first)/.225));
+ return {type:'P',key:'KeyP',name:'주먹 연타',rush:true,n,start:first-.21,
+  first,hit:last,end:last+.16,seconds:.76};
 }
 function grapple(start,end,name){
  return {type:'PK',key:'KeyP',second:'KeyK',name,start,end,hit:end,seconds:1.85};
 }
-function knee(hit,lead=.76){
- return {...strike(hit,'K',lead),name:'무릎 공격'};
-}
-// Cues are in seconds from the start of each untrimmed film.
 const stages=[
  {name:'골목길',art:'alley',poseAt:130.57,cues:[
- strike(.74,'K',.49),strike(2.94,'P'),strike(5.22,'J'),strike(5.96,'K+',.52),
- strike(8.01,'P'),strike(9.34,'K'),rush(10.05,10.69,2),strike(13.29,'P+'),
- strike(15.27,'K',.73),rush(15.91,17.07,3),elbow(21.27),rush(23.11,24.43,4),
- grapple(25.01,25.8,'두 팔 잡기'),knee(26.48,.39),strike(29.23,'J'),strike(29.97,'K+',.53),
- strike(32.63,'P'),rush(33.78,34.82,3),strike(35.61,'K',.53),strike(36.71,'P'),
- strike(38.78,'K'),strike(40.64,'K+'),strike(43.05,'P'),strike(44.57,'K+'),
- strike(48.21,'P+'),strike(52.08,'J'),strike(52.65,'K+',.39),
- strike(55.14,'J'),strike(55.83,'K',.45),strike(57.25,'K+'),strike(60.56,'K'),
- strike(62.78,'P'),strike(64.48,'P+'),strike(68.35,'P'),
- strike(71.92,'J'),strike(72.35,'K+',.30),strike(73.88,'P'),
- knee(76.41),rush(77.12,78.39,3),strike(80.62,'J'),knee(82.61),
- strike(86.33,'K'),rush(87.24,88.36,3),strike(92.01,'P+'),strike(95.1,'K'),
- strike(95.96,'P',.58),strike(99.01,'J'),strike(99.61,'K+',.42),
- rush(100.65,102.33,5),rush(104.26,105.82,4),strike(107.34,'J'),strike(107.96,'K',.41),
- strike(109.15,'K+',.94),strike(112.82,'K'),strike(114.33,'P'),rush(115.95,117.77,4),
- strike(118.77,'J',.67),strike(120.56,'K+'),rush(124.98,126.23,3),strike(126.98,'P+',.5)
+ strike(.72,'K'),strike(.94,'P',.11),strike(2.98,'P'),strike(5.17,'J'),strike(5.83,'K+'),
+ rush(7.99,8.24),strike(9.29,'K'),rush(10.16,10.61),strike(13.29,'P+'),
+ strike(15.15,'K'),rush(15.79,16.79),elbow(21.22),rush(23.27,24.32),
+ grapple(25.01,25.36,'두 팔 잡기'),knee(26.44),strike(27.94,'P'),
+ strike(29.14,'J',.78),strike(29.98,'K+'),
+ strike(32.57,'P'),rush(33.95,34.59),strike(35.57,'K'),strike(36.61,'P'),
+ strike(38.78,'K'),strike(39.26,'K'),strike(39.52,'K',.11),strike(40.62,'K+'),
+ rush(43.01,43.66),strike(44.44,'K+'),strike(46.78,'K'),strike(48.15,'P+'),
+ strike(51.96,'J'),strike(52.60,'K+'),strike(54.30,'P'),strike(55.08,'J',.54),strike(57.21,'K+'),
+ strike(60.17,'J',.58),strike(60.42,'K',.13),rush(61.96,62.72),strike(64.08,'P'),strike(64.53,'P+'),
+ strike(68.30,'P'),strike(71.76,'J'),strike(72.38,'K+'),strike(73.76,'P'),
+ knee(76.32),rush(77.30,78.15),strike(80.43,'J'),knee(80.98),knee(82.56),
+ strike(85.29,'K'),strike(86.36,'K'),rush(87.13,88.30),rush(90.16,90.78),strike(92.02,'P+'),
+ strike(95.02,'K'),strike(95.94,'P'),strike(98.91,'J'),strike(99.64,'K+'),
+ rush(100.82,102.02),strike(103.72,'K'),rush(104.23,105.42),
+ strike(107.21,'J'),strike(107.89,'K'),strike(108.85,'K+'),strike(111.40,'K'),
+ strike(112.80,'K'),rush(113.79,114.79),rush(115.99,117.30),
+ strike(118.67,'J',.74),strike(120.58,'K+'),knee(123.98),rush(124.77,125.93),strike(126.83,'P+')
  ]},
  {name:'주차장',art:'parking',poseAt:91.23,cues:[
- strike(1.45,'P'),knee(4.08),strike(7.24,'K'),strike(9.76,'J'),elbow(10.91),
- strike(12.38,'K'),rush(15.27,15.74,2),strike(16.29,'K+',.29),strike(19.05,'P'),
- knee(19.97),strike(22.07,'P'),grapple(25.23,26.15,'잡아 넘기기'),
- strike(28.49,'K'),rush(29.76,30.58,3),strike(33.85,'J'),strike(34.37,'K',.31),
- strike(35.25,'P',.60),strike(36.61,'K+'),knee(42.66),
- strike(48.17,'J'),strike(48.97,'K+',.52),rush(50.68,51.69,3),
- strike(53.30,'K'),elbow(54.82),strike(57.03,'K'),strike(59.65,'K+'),
- rush(61.64,62.48,3),strike(63.55,'K+',.75),knee(67.02),strike(69.13,'P+'),
- strike(73.67,'K'),strike(75.34,'K'),strike(77.85,'P+'),elbow(81.76),
- strike(83.28,'J'),strike(85.19,'K+'),strike(89.04,'K+')
+ strike(1.40,'P'),knee(4.03),grapple(5.24,5.94,'두 팔 잡기'),
+ strike(7.02,'K'),strike(7.35,'K'),strike(9.62,'J'),elbow(10.86),strike(12.29,'K'),
+ strike(15.71,'P'),strike(16.30,'K+'),knee(19.96),strike(22.17,'P'),
+ grapple(25.26,26.21,'잡아 넘기기'),strike(28.53,'K'),rush(29.88,30.33),
+ strike(32.94,'K'),strike(33.79,'J',.60),strike(34.21,'K'),strike(35.22,'P'),strike(36.60,'K+'),
+ knee(42.59),strike(46.53,'K'),strike(48.27,'J'),strike(48.98,'K+'),
+ rush(50.41,51.44),strike(53.10,'J',.68),strike(53.46,'K'),elbow(54.88),
+ strike(57.13,'K'),strike(58.82,'P'),strike(59.99,'K+'),rush(61.91,62.48),strike(63.39,'K+'),
+ strike(66.74,'P'),knee(67.00),strike(69.15,'P+'),strike(73.55,'K'),knee(75.28),
+ rush(76.50,77.24),strike(77.81,'P+'),knee(80.21),rush(80.93,81.65),
+ strike(83.36,'J'),strike(84.28,'K'),strike(84.59,'K'),strike(85.25,'K+'),strike(89.01,'K+')
  ]},
  {name:'육교밑',art:'bridge',poseAt:82.05,cues:[
- strike(1.92,'P'),knee(3.99),strike(5.15,'J'),grapple(6.25,7.15,'업어치기'),
- strike(10.22,'K'),rush(11.32,12.43,4),strike(14.83,'J'),strike(16.23,'K+'),
- strike(18.78,'K'),strike(21.26,'K'),strike(24.54,'K+'),elbow(27.97),
- rush(32.26,33.15,3),grapple(33.38,34.11,'꺾어 던지기'),elbow(35.97),
- strike(39.19,'J'),strike(39.72,'K',.36),rush(41.47,42.65,4),
- strike(44.2,'K+'),strike(47.76,'P'),knee(49.97),strike(51.79,'K'),
- strike(54.32,'K'),rush(56.18,57.86,5),strike(59.35,'P'),strike(60.12,'K+',.53),
- grapple(63.95,64.92,'업어치기'),strike(66.06,'J',.8),rush(68.65,70.54,5),
- strike(72.33,'J'),strike(73.84,'P'),strike(76.28,'K+'),rush(78.64,79.40,3),
- strike(80.28,'K+',.62)
+ strike(1.90,'P'),knee(3.83),strike(5.01,'J',.83),grapple(6.25,7.15,'업어치기'),
+ strike(10.04,'K'),rush(11.48,12.30),strike(14.79,'J'),strike(15.24,'K+'),strike(16.16,'P'),
+ strike(18.62,'K'),strike(21.07,'K'),rush(23.27,23.85),strike(24.57,'K+'),elbow(27.94),
+ knee(30.79),rush(32.45,32.89),grapple(33.38,34.11,'꺾어 던지기'),elbow(35.98),
+ strike(39.22,'J'),strike(39.70,'K'),elbow(40.04),rush(41.63,42.57),
+ strike(43.13,'K'),strike(44.17,'K+'),strike(47.79,'P'),knee(49.98),strike(51.80,'K'),
+ strike(54.40,'K'),rush(56.21,57.17),rush(58.63,59.35),strike(60.08,'K+'),
+ rush(64.02,64.31),grapple(64.59,64.96,'업어치기'),strike(66.01,'J',.80),
+ rush(68.81,70.34),grapple(70.82,71.48,'밀어붙이기'),strike(72.30,'J',.54),strike(73.02,'K'),
+ strike(73.72,'P'),elbow(74.46),strike(76.22,'K+'),rush(78.44,79.31),strike(80.25,'K+')
  ]},
  {name:'폐공장',art:'cover',poseAt:78.78,cues:[
- strike(1.39,'P'),strike(3.73,'K'),grapple(5.94,6.43,'팔 꺾기'),
- strike(7.10,'K',.42),strike(9.23,'J'),rush(11.06,13.20,4),
- strike(15.82,'K'),elbow(16.52,.41),strike(19.96,'K'),rush(22.99,24.11,3),
- strike(24.96,'K+',.54),strike(28.79,'P+'),rush(32.00,33.17,3),
- strike(36.78,'K'),elbow(37.73,.54),strike(39.73,'K'),strike(41.34,'K+'),
- rush(43.80,44.60,3),strike(45.5,'K+',.55),elbow(49.59),
- strike(52.99,'J',.44),grapple(54.23,55.29,'꺾어 던지기'),
- rush(56.80,58.97,5),strike(61.56,'P'),grapple(62.31,62.92,'잡아 던지기'),
- strike(64.23,'K'),strike(66.31,'K'),strike(68.65,'K+'),
- rush(70.97,72.69,5),strike(73.40,'K',.43),rush(74.84,75.87,3),
- strike(76.65,'K+',.51)
+ strike(1.48,'P'),strike(3.81,'K'),grapple(6.03,6.40,'팔 꺾기'),
+ strike(7.21,'K'),strike(9.23,'J'),rush(11.15,13.06),
+ strike(15.31,'J',.58),strike(15.90,'K'),elbow(16.64),strike(19.69,'K'),strike(20.35,'K'),
+ rush(23.38,24.04),strike(24.99,'K+'),strike(28.84,'P+'),knee(30.87),rush(32.14,33.02),
+ strike(36.31,'J',.64),strike(36.80,'K'),elbow(37.85),strike(39.90,'K'),strike(41.47,'K+'),
+ rush(43.90,44.69),strike(45.56,'K+'),elbow(49.69),knee(52.50),
+ strike(53.17,'J',.43),grapple(54.32,55.47,'꺾어 던지기'),
+ rush(57.20,58.55),strike(60.97,'J',.78),knee(61.48),grapple(62.48,63.26,'잡아 던지기'),
+ strike(64.27,'K'),strike(65.12,'K'),strike(66.49,'K'),strike(68.80,'K+'),
+ rush(71.19,72.58),strike(73.38,'K'),rush(74.97,75.62),strike(76.68,'K+')
  ]}
 ];
+
 let stage=0,cues=stages[0].cues;
 const $=id=>document.getElementById(id), v=$('film'), cue=$('cue'),reaction=$('reaction'), legend=$('legend');
 const modes=['play','cue','miss'], pad=x=>String(x).padStart(2,'0');
@@ -84,6 +88,7 @@ const lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const held=new Set(), pointers=new Map();
 let state='home',resumeState,index=0,hp=3,combo=0,best=0,misses=0,count=0,primary,secondary;
 let feedbackEnd=0,previous=0,seconds=0,buffer=0,bufferKey='',retryAt=0,pausedRetry=0,seekThen=null;
+let rushStart=0,lastTap=0;
 let touch=matchMedia('(pointer:coarse)').matches;
 let seed=8421;
 const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -105,6 +110,7 @@ let slow=false,retrying=false,levelNow=1,returnFrom=1;
 // Spend only spare film time on the natural-speed lead-in. Preserve the full
 // response window, with headroom above the browser's minimum playback rate.
 function slowAt(c){
+ if(c.rush)return c.start;
  const spare=(c.end-c.start-.275*c.seconds)/.725;
  return c.start+Math.max(0,Math.min(.23,spare));
 }
@@ -249,8 +255,9 @@ function filmVolume(now,t){
   startTail();
   if(tail){setFilmLevel(0);return}
  }
- const untilCue=index<cues.length?slowAt(cues[index])-t:Infinity;
- if(untilCue<=preRoll&&v.readyState>=3)startTail(untilCue);
+ const target=state==='cue'&&cues[index].rush&&count ? index+1 : index;
+ const untilCue=target<cues.length?slowAt(cues[target])-t:Infinity;
+ if(target===index&&untilCue<=preRoll&&v.readyState>=3)startTail(untilCue);
  const fadeOut=tail?preRoll:.075;
  const restore=Math.max(0,Math.min(1,(now-fadeStart)/60));
  const level=returnFrom+(1-returnFrom)*Math.sin(restore*Math.PI/2);
@@ -262,7 +269,7 @@ function updateCueAudio(c,now,t){
   filmVolume(now,t);
   if(t<slowAt(c))return;
   slow=true;syncSound();
-  v.playbackRate=Math.min(1,Math.max(.25,(c.end-t)/Math.max(.01,seconds)));
+  v.playbackRate=c.rush?Math.max(.25,(c.first-t)/c.seconds):Math.min(1,Math.max(.25,(c.end-t)/Math.max(.01,seconds)));
  }
  heartbeat();
 }
@@ -293,7 +300,7 @@ $('primary').onclick=()=>primary();
 $('secondary').onclick=()=>secondary?.();
 function instructions(){
  dialog('help','CONTROLS','조작법',
- '시간 막대가 사라지기 전에 표시된 키를 누르세요.<br>강공격과 잡기 기술은 두 키를 동시에 누르세요.<br>주먹 연타가 시작되면 P를 표시된 횟수만큼 누르세요.<br>실패하면 체력이 한 칸 줄고 같은 동작에 재도전합니다.<br><strong>Esc</strong> 일시 정지　 <strong>M</strong> 소리　 <strong>F</strong> 전체 화면'+
+ '시간 막대가 사라지기 전에 표시된 키를 누르세요.<br>강공격과 잡기 기술은 두 키를 동시에 누르세요.<br>주먹 연타는 P를 초당 4~5회씩 쉬지 않고 누르세요.<br>실패하면 체력이 한 칸 줄고 같은 동작에 재도전합니다.<br><strong>Esc</strong> 일시 정지　 <strong>M</strong> 소리　 <strong>F</strong> 전체 화면'+
  (touch?'<br>잡기 기술은 아래의 P와 K를 두 손가락으로 누르세요.':''),
  '배틀 시작',start,'스테이지 선택',home);
  $('details').prepend(legend);
@@ -339,6 +346,7 @@ function pauseGame(){
 function resume(){
  enableHeartbeat();
  previous=performance.now();retryAt=previous+pausedRetry;setMode(resumeState);
+ if(state==='cue'&&!cues[index].rush&&v.currentTime>=cues[index].end)return;
  if(seekThen&&!v.seeking)finishSeek();else if(!seekThen)play();
 }
 // Keep the finishing pose visible through the original audio outro.
@@ -362,14 +370,16 @@ function openCue(){
  cue.style.setProperty('--accent',c.type==='PK'?'#ffac74':c.type==='J'?'var(--ice)':'var(--gold)');
  const cap=k=>'<kbd data-key="'+k+'" class="'+(k==='Space'?'space':'')+'">'+(k==='Space'?'SPACE':k.slice(-1))+'</kbd>';
  $('keys').innerHTML=cap(c.key)+(c.second?'<em>+</em>'+cap(c.second):'');
- $('caption').innerHTML='<span>'+c.name+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'지금 누르세요')+'</b>';
+ $('caption').innerHTML='<span>'+(c.rush?'빠르게 연타':c.name)+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'지금 누르세요')+'</b>';
  $('pips').innerHTML=c.rush?'<i></i>'.repeat(c.n):'';
  seconds=c.seconds;previous=performance.now();
  setMode('cue');updateCueAudio(c,previous,v.currentTime);
  drawInput();drawTimer();
 }
 function drawTimer(){
- const left=Math.max(0,seconds/cues[index].seconds);
+ const c=cues[index];
+ const full=c.rush&&count ? Math.min(rushGap,rushBeat*(c.n-1)):c.seconds;
+ const left=Math.max(0,Math.min(1,seconds/full));
  $('timer').firstElementChild.style.transform='scaleX('+left+')';
  cue.classList.toggle('low',left<.25);
 }
@@ -389,18 +399,48 @@ function showFeedback(text,bad=false,reason=''){
 }
 // Use the film clock for contact so a stall, a pause or an early input can't
 // move the recoil away from the actual hit. Never pause or seek the soundtrack.
-const shock=$('shock');
+const shock=$('shock'),glint=document.createElement('div');
+glint.id='glint';glint.setAttribute('aria-hidden','true');shock.before(glint);
+let flash=null,lastFlash=-Infinity;
+function flashContact(heavy){
+ const now=performance.now();
+ if(now-lastFlash<400)return;
+ lastFlash=now;
+ const opacity=heavy ? .15:.085;
+ flash=glint.animate([{opacity},{opacity:opacity*.72,offset:.32},{opacity:0}],
+  {duration:50,easing:'linear'});
+}
+// Hold the contact image for one or two frames while the real video and
+// soundtrack continue. Keep it separate from the ending still.
+const freeze=document.createElement('canvas');
+freeze.id='freeze';freeze.setAttribute('aria-hidden','true');v.after(freeze);
+let still=null;
+function holdContact(frames,heavy){
+ if(v.readyState<2||!v.videoWidth)return;
+ try{
+  if(freeze.width!==v.videoWidth||freeze.height!==v.videoHeight){
+   freeze.width=v.videoWidth;freeze.height=v.videoHeight;
+  }
+  freeze.getContext('2d',{alpha:false}).drawImage(v,0,0);
+  const ms=heavy?67:36;
+  still=freeze.animate([{opacity:1,transform:frames[0].transform},
+   {opacity:1,transform:frames[1].transform,offset:.34},
+   {opacity:1,transform:frames[2].transform,offset:.78},
+   {opacity:0,transform:frames[2].transform}],{duration:ms+14});
+ }catch{} // Playback and input still work on devices without canvas video.
+}
 let contact=null,recoil=null,burst=null,thud=null,thudVoice=null;
 function sizeShock(){
  const aspect=v.videoWidth/v.videoHeight;
  if(!aspect)return;
  shock.style.width='min(100%,'+(100*aspect)+'vh)';
  shock.style.height='min(100%,'+(100/aspect)+'vw)';
+ glint.style.width=shock.style.width;glint.style.height=shock.style.height;
 }
 v.addEventListener('loadedmetadata',sizeShock);
 function stopImpact(keep){
  if(!keep)contact=null;
- recoil?.cancel();burst?.cancel();thudVoice?.stop();
+ recoil?.cancel();burst?.cancel();still?.cancel();flash?.cancel();thudVoice?.stop();
  recoil=burst=thudVoice=null;
 }
 function tapPulse(ms){
@@ -420,34 +460,42 @@ function followThrough(c){
  animateFilm([{transform:'none'},{transform:lift?'scale(1.023) translateY(0.65%)':'scale(1.018)',offset:.22},
   {transform:'none'}],lift?205:120);
 }
-// Only fill in muted slow-motion rush punches. The full-speed film already
-// has synchronized impacts, so there's no extra click or doubled hit there.
-function rushSound(finisher){
- if(!slow||muted||audio?.state!=='running')return;
- if(!thud){
-  const raw=Uint8Array.from(atob(punchPCM),c=>c.charCodeAt(0));
-  thud=audio.createBuffer(1,raw.length/2,12000);
-  const samples=thud.getChannelData(0),data=new DataView(raw.buffer);
-  for(let j=0;j<samples.length;j++)samples[j]=data.getInt16(j*2,true)/32768;
- }
+// A short glove transient under the film. The wrist catch gets a
+// separate, brighter slap. Do not play a second full-volume soundtrack.
+let catchBuffer=null;
+function effectBuffer(pcm){
+ const raw=Uint8Array.from(atob(pcm),c=>c.charCodeAt(0));
+ const clip=audio.createBuffer(1,raw.length/2,12000);
+ const samples=clip.getChannelData(0),data=new DataView(raw.buffer);
+ for(let j=0;j<samples.length;j++)samples[j]=data.getInt16(j*2,true)/32768;
+ return clip;
+}
+function impactSound(c,light,heavy){
+ if(muted||audio?.state!=='running')return;
+ const catchArm=c.type==='PK'&&(c.name==='두 팔 잡기'||c.name==='팔 꺾기');
  const voice=audio.createBufferSource(),level=audio.createGain();
- voice.buffer=thud;voice.playbackRate.value=finisher ? .93:1+(count%3)*.045;
- level.gain.value=finisher ? .62:.55;
+ voice.buffer=catchArm?(catchBuffer??=effectBuffer(catchPCM)):(thud??=effectBuffer(punchPCM));
+ voice.playbackRate.value=catchArm?1.05:light?1+(count%3)*.048:heavy ? .86:c.key==='KeyK' ? .94:1.05;
+ level.gain.value=catchArm ? .40:light ? (count===1 ? .37:.20):heavy ? .42:.31;
  voice.connect(level).connect(audio.destination);
  voice.onended=()=>{if(thudVoice===voice)thudVoice=null};
- thudVoice=voice;voice.start();
+ thudVoice?.stop();thudVoice=voice;voice.start();
 }
 function land(c,light=false){
  const throwMove=c.type==='PK',heavy=!!c.second||c.rush&&!light;
  const strength=light ? .53:heavy?1.5:c.key==='KeyK'?1.12:1;
+ impactSound(c,light,heavy);
  if(!light)showFeedback(throwMove?'GRAB!':c.rush?'RUSH!':heavy?'POWER!':'HIT!');
  if(lowMotion.matches)return;
  const direction=(c.rush?count:index)%2?1:-1;
  const x=(throwMove ? .25:c.key==='KeyK' ? .65:.81)*direction*strength;
  const y=(throwMove ? .9:c.key==='KeyK'?-.56:-.26)*strength;
  const frame=(a,z,offset)=>({offset,transform:'translate('+x*a+'%,'+y*a+'%) scale('+(1+z*strength)+')'});
- animateFilm([frame(.46,.026,0),frame(1,.047,.095),frame(.82,.045,.22),
-  frame(-.44,.027,.39),frame(.18,.016,.62),frame(0,0,1)],light?100:heavy?216:154);
+ const frames=[frame(.46,.026,0),frame(1,.047,.095),frame(.82,.045,.22),
+  frame(-.44,.027,.39),frame(.18,.016,.62),frame(0,0,1)];
+ still?.cancel();
+ animateFilm(frames,light?100:heavy?216:154);
+ if(!light){holdContact(frames,heavy);flashContact(heavy)}
  burst?.cancel();
  burst=shock.animate([{opacity:light ? .18:heavy ? .58:.34,transform:'scale(.99)'},
   {opacity:0,transform:'scale(1.24)'}],{duration:light?78:heavy?171:123,easing:'ease-out'});
@@ -455,7 +503,7 @@ function land(c,light=false){
 function checkContact(t){
  if(contact&&t>=contact.hit){
   const c=contact;contact=null;
-  if(t-c.hit<.18)land(c);
+  if(t-c.hit<.18||c.rush)land(c);
  }
 }
 function success(){
@@ -463,13 +511,18 @@ function success(){
  const c=cues[index];buffer=0;bufferKey='';drawInput();
  index++;combo++;best=Math.max(best,combo);
  v.playbackRate=1;setMode('play');hud();
- if(c.rush)land(c);
+ if(c.rush){
+  contact=c;
+  if(c.hit-v.currentTime>.08)land(c,true);
+  else followThrough(c);
+  checkContact(v.currentTime);
+ }
  else{
   tapPulse(c.second?27:c.type==='J'?6:13);
   if(c.type==='J'){followThrough(c);showFeedback('JUMP!')}
   else{
    contact=c;
-   if(c.hit-v.currentTime>.115)followThrough(c);
+   if(c.hit-v.currentTime>.065)followThrough(c);
    checkContact(v.currentTime);
   }
  }
@@ -497,10 +550,22 @@ function knockout(){
  dialog('lost','GAME OVER','체력 소진','성공 <strong>'+index+' / '+cues.length+'</strong>　 최고 콤보 <strong>'+best+'</strong><br>체력을 회복하고 놓친 동작부터 이어갈 수 있어요.',
  '이어서 도전',()=>{hp=3;hud();retry()},'처음부터',start);
 }
+// Run both deadlines on the media clock. A network stall or a pause
+// changes neither the per-tap nor the average pace requirement.
+function rushLeft(c,t){
+ if(!count)return (c.first-t)/v.playbackRate;
+ return Math.min(c.end,lastTap+rushGap,rushStart+(c.n-1)*rushBeat)-t;
+}
 function press(k){
  if(held.has(k)||!['play','cue'].includes(state))return;
  held.add(k);drawInput();
- if(state!=='cue')return;
+ if(state!=='cue'){
+  // Let a very fast player keep punching through the remaining shot.
+  if(contact?.rush&&k==='KeyP'&&!v.paused&&v.readyState>=3&&contact.hit-v.currentTime>.10){
+   count++;tapPulse(8);land(contact,true);
+  }
+  return;
+ }
  const c=cues[index],now=performance.now();
  if(buffer&&now>buffer)return fail('두 키를 함께 누르세요');
  if(c.second){
@@ -514,12 +579,19 @@ function press(k){
  }
  if(c.rush){
    if(v.currentTime<c.start||v.seeking||v.readyState<3||v.paused)return;
-   if(v.currentTime>=c.end)return fail('시간 초과');
+   if(rushLeft(c,v.currentTime)<=0)return fail(count?'더 빠르게 연타하세요':'시간 초과');
  }
  if(k!==c.key||(k!=='Space'&&held.has('Space')))return fail('잘못된 키');
  if(!c.rush)return success();
  count++;$('caption').lastElementChild.textContent=count+' / '+c.n+'회';
- tapPulse(count===c.n?19:8);rushSound(count===c.n);
+ tapPulse(count===c.n?19:8);
+ lastTap=v.currentTime;
+ if(count===1){
+  rushStart=lastTap;
+  retrying=false;
+  slow=false;v.playbackRate=1;stopBeat(.04);endTail(.16);syncSound();
+ }
+ seconds=rushLeft(c,lastTap);drawTimer();
  if(count<c.n)land(c,true);
  $('pips').children[count-1].classList.add('lit');pop($('keys').firstElementChild);
  if(count===c.n)success();
@@ -545,13 +617,11 @@ function tick(now){
  const delta=Math.max(0,now-previous)/1000;previous=now;
  if(!v.paused&&v.readyState<3){stopBeat();return}
  if(c.rush){
-   // During the natural lead-in, count real time. Then follow film time so
-   // pausing and network stalls cannot consume the remaining input window.
-   if(!slow)seconds-=delta;
-   else seconds=(c.end-t)/v.playbackRate;
-   updateCueAudio(c,now,t);
+   seconds=rushLeft(c,t);
+   if(!count)heartbeat();
+   else filmVolume(now,t);
    drawTimer();
-   if(t>=c.end)fail('시간 초과');
+   if(seconds<=0)fail(count?'더 빠르게 연타하세요':'시간 초과');
    return;
  }
  seconds-=delta;
@@ -638,3 +708,6 @@ const recordings=[
 
 // Filtered 120 ms impact from KIM04, 12 kHz PCM16.
 const punchPCM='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';
+
+// Filtered 96 ms arm block from KIM02.
+const catchPCM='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';
