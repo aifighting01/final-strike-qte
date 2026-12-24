@@ -1,11 +1,10 @@
 'use strict';
 // Times in seconds, measured on the untrimmed web films at 30 fps.
-// Each strike locks the last few frames of the wind-up until the button
-// releases it. Keep reading time independent of how long a cut lasts.
-function strike(hit,type,lead){
- const jump=type==='J', power=type.endsWith('+'), end=hit-(jump ? .085:.065);
- const runway=jump ? .94:type[0]==='P' ? .135:.15;
- return {type,start:end-Math.min(lead??runway,runway),end,hit,
+// Announce the action early. Adjacent prompts may overlap: once the
+// player confirms the first, the next can open before the first lands.
+function strike(hit,type){
+ const jump=type==='J',power=type.endsWith('+');
+ return {type,start:hit-(power ? .65 : jump ? .60 : .55),end:hit-.045,hit,
   seconds:power?2.05:jump?1.7:1.55,key:jump?'Space':'Key'+type[0],
   second:power?'Space':null,name:jump?'높은 점프':(power?'강':'')+(type[0]==='P'?'펀치':'발차기')};
 }
@@ -15,24 +14,24 @@ function rush(...hits){
  const n=hits.length,first=hits[0],hit=hits[n-1];
  // One continuous countdown, including reading time. A missed beat
  // slows the movement; it never wipes the taps already accepted.
- return {type:'P',key:'KeyP',name:'주먹 연타',rush:true,n,hits,start:first-.24,
+ return {type:'P',key:'KeyP',name:'주먹 연타',rush:true,n,hits,start:first-.55,
   first,hit,end:hit+.12,seconds:1.12+.275*(n-1)};
 }
 function grapple(start,end,name){
- return {type:'PK',key:'KeyP',second:'KeyK',name,start,end:end-.075,hit:end,seconds:1.85};
+ return {type:'PK',key:'KeyP',second:'KeyK',name,start:Math.min(start,end-.65),end:end-.045,hit:end,seconds:1.85};
 }
 const stages=[
  {name:'골목길',art:'alley',poseAt:130.57,cues:[
- strike(.72,'K'),strike(.94,'P',.11),strike(2.98,'P'),strike(5.17,'J'),strike(5.83,'K+'),
+ strike(.72,'K'),strike(.94,'P'),strike(2.98,'P'),strike(5.17,'J'),strike(5.83,'K+'),
  rush(7.99,8.24),strike(9.29,'K'),rush(10.15,10.53),strike(13.29,'P+'),
  strike(15.15,'K'),rush(15.79,16.10,16.43,16.79),elbow(21.22),rush(23.27,23.62,23.96,24.31),
  grapple(25.01,25.36,'두 팔 잡기'),knee(26.44),strike(27.94,'P'),
- strike(29.14,'J',.78),strike(29.98,'K+'),
+ strike(29.14,'J'),strike(29.98,'K+'),
  strike(32.57,'P'),rush(33.95,34.23,34.59),strike(35.57,'K'),strike(36.61,'P'),
- strike(38.78,'K'),strike(39.26,'K'),strike(39.52,'K',.11),strike(40.62,'K+'),
+ strike(38.78,'K'),strike(39.26,'K'),strike(39.52,'K'),strike(40.62,'K+'),
  rush(43.02,43.26,43.60),strike(44.44,'K+'),strike(46.78,'K'),strike(48.15,'P+'),
- strike(51.96,'J'),strike(52.60,'K+'),strike(54.30,'P'),strike(55.08,'J',.54),strike(57.21,'K+'),
- strike(60.17,'J',.58),strike(60.42,'K',.13),rush(61.98,62.29,62.67),strike(64.08,'P'),strike(64.53,'P+'),
+ strike(51.96,'J'),strike(52.60,'K+'),strike(54.30,'P'),strike(55.08,'J'),strike(57.21,'K+'),
+ strike(60.17,'J'),strike(60.42,'K'),rush(61.98,62.29,62.67),strike(64.08,'P'),strike(64.53,'P+'),
  strike(68.30,'P'),strike(71.76,'J'),strike(72.38,'K+'),strike(73.76,'P'),
  knee(76.32),rush(77.47,77.71,78.16),strike(80.43,'J'),knee(80.98),knee(82.56),
  strike(85.29,'K'),strike(86.36,'K'),rush(87.12,87.36,87.56,87.86,88.28),rush(90.16,90.49,90.77),strike(92.02,'P+'),
@@ -40,42 +39,42 @@ const stages=[
  rush(100.82,101.02,101.23,101.45,101.69,101.94),strike(103.72,'K'),rush(104.23,104.48,104.85,105.19,105.46),
  strike(107.21,'J'),strike(107.89,'K'),strike(108.85,'K+'),strike(111.40,'K'),
  strike(112.80,'K'),rush(113.79,114.18,114.44,114.79),rush(115.97,116.36,116.96,117.32),
- strike(118.67,'J',.74),strike(120.58,'K+'),knee(123.98),rush(124.76,125.03,125.26,125.50,125.90),strike(126.83,'P+')
+ strike(118.67,'J'),strike(120.58,'K+'),knee(123.98),rush(124.76,125.03,125.26,125.50,125.90),strike(126.83,'P+')
  ]},
  {name:'주차장',art:'parking',poseAt:91.23,cues:[
  strike(1.40,'P'),knee(4.03),grapple(5.24,5.94,'두 팔 잡기'),
  strike(7.02,'K'),strike(7.35,'K'),strike(9.62,'J'),elbow(10.86),strike(12.29,'K'),
  strike(15.71,'P'),strike(16.30,'K+'),knee(19.96),strike(22.17,'P'),
  grapple(25.26,26.21,'잡아 넘기기'),strike(28.53,'K'),rush(29.88,30.12,30.32),
- strike(32.94,'K'),strike(33.79,'J',.60),strike(34.21,'K'),strike(35.22,'P'),strike(36.60,'K+'),
+ strike(32.94,'K'),strike(33.79,'J'),strike(34.21,'K'),strike(35.22,'P'),strike(36.60,'K+'),
  knee(42.59),strike(46.53,'K'),strike(48.27,'J'),strike(48.98,'K+'),
- rush(50.41,50.77,51.09,51.42),strike(53.10,'J',.68),strike(53.46,'K'),elbow(54.88),
+ rush(50.41,50.77,51.09,51.42),strike(53.10,'J'),strike(53.46,'K'),elbow(54.88),
  strike(57.13,'K'),strike(58.82,'P'),strike(59.99,'K+'),rush(61.91,62.11,62.46),strike(63.39,'K+'),
  strike(66.74,'P'),knee(67.00),strike(69.15,'P+'),strike(73.55,'K'),knee(75.28),
  rush(76.51,76.92,77.25),strike(77.81,'P+'),knee(80.21),rush(80.95,81.26,81.64),
  strike(83.36,'J'),strike(84.28,'K'),strike(84.59,'K'),strike(85.25,'K+'),strike(89.01,'K+')
  ]},
  {name:'육교밑',art:'bridge',poseAt:82.05,cues:[
- strike(1.90,'P'),knee(3.83),strike(5.01,'J',.83),grapple(6.25,7.15,'업어치기'),
+ strike(1.90,'P'),knee(3.83),strike(5.01,'J'),grapple(6.25,7.15,'업어치기'),
  strike(10.04,'K'),rush(11.47,11.85,12.32),strike(14.79,'J'),strike(15.24,'K+'),strike(16.16,'P'),
  strike(18.62,'K'),strike(21.07,'K'),rush(23.27,23.80),strike(24.57,'K+'),elbow(27.94),
  knee(30.79),rush(32.46,32.87),grapple(33.38,34.11,'꺾어 던지기'),elbow(35.98),
  strike(39.22,'J'),strike(39.70,'K'),elbow(40.04),rush(41.63,41.82,42.02,42.23,42.42,42.61),
  strike(43.13,'K'),strike(44.17,'K+'),strike(47.79,'P'),knee(49.98),strike(51.80,'K'),
  strike(54.40,'K'),rush(56.18,56.74,57.14),rush(58.59,58.78,59.04,59.36),strike(60.08,'K+'),
- rush(64.03,64.29),grapple(64.59,64.96,'업어치기'),strike(66.01,'J',.80),
- rush(68.78,69.00,69.23,69.42,69.62,69.84,70.07,70.33),grapple(70.82,71.48,'밀어붙이기'),strike(72.30,'J',.54),strike(73.02,'K'),
+ rush(64.03,64.29),grapple(64.59,64.96,'업어치기'),strike(66.01,'J'),
+ rush(68.78,69.00,69.23,69.42,69.62,69.84,70.07,70.33),grapple(70.82,71.48,'밀어붙이기'),strike(72.30,'J'),strike(73.02,'K'),
  strike(73.72,'P'),elbow(74.46),strike(76.22,'K+'),rush(78.44,78.69,78.93,79.17,79.36),strike(80.25,'K+')
  ]},
  {name:'폐공장',art:'cover',poseAt:78.78,cues:[
  strike(1.48,'P'),strike(3.81,'K'),grapple(6.03,6.40,'팔 꺾기'),
  strike(7.21,'K'),strike(9.23,'J'),rush(11.15,11.66,12.22,12.73,13.04),
- strike(15.31,'J',.58),strike(15.90,'K'),elbow(16.64),strike(19.69,'K'),strike(20.35,'K'),
+ strike(15.31,'J'),strike(15.90,'K'),elbow(16.64),strike(19.69,'K'),strike(20.35,'K'),
  rush(23.39,23.70,24.04),strike(24.99,'K+'),strike(28.84,'P+'),knee(30.87),rush(32.14,32.40,32.64,33.03),
- strike(36.31,'J',.64),strike(36.80,'K'),elbow(37.85),strike(39.90,'K'),strike(41.47,'K+'),
+ strike(36.31,'J'),strike(36.80,'K'),elbow(37.85),strike(39.90,'K'),strike(41.47,'K+'),
  rush(43.94,44.14,44.40,44.69),strike(45.56,'K+'),elbow(49.69),knee(52.50),
- strike(53.17,'J',.43),grapple(54.32,55.47,'꺾어 던지기'),
- rush(57.19,57.52,57.79,58.12,58.49),strike(60.97,'J',.78),knee(61.48),grapple(62.48,63.26,'잡아 던지기'),
+ strike(53.17,'J'),grapple(54.32,55.47,'꺾어 던지기'),
+ rush(57.19,57.52,57.79,58.12,58.49),strike(60.97,'J'),knee(61.48),grapple(62.48,63.26,'잡아 던지기'),
  strike(64.27,'K'),strike(65.12,'K'),strike(66.49,'K'),strike(68.80,'K+'),
  rush(71.18,71.43,71.72,72.03,72.32,72.59),strike(73.38,'K'),rush(74.95,75.29,75.61),strike(76.68,'K+')
  ]}
@@ -88,7 +87,11 @@ const lowMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const held=new Set(), pointers=new Map();
 let state='home',resumeState,index=0,hp=3,combo=0,best=0,misses=0,count=0,primary,secondary;
 let feedbackEnd=0,previous=0,seconds=0,buffer=0,bufferKey='',retryAt=0,pausedRetry=0,seekThen=null;
-let landed=0,rushIdle=0,rushHold=false;
+let landed=0,rushHold=false,assisted=false,perfects=0;
+const impactTime=c=>c.first??c.hit;
+const assistLead=.14, perfectLead=.285, holdLead=.045;
+const inTime=(c,t)=>impactTime(c)-t>assistLead;
+const inZone=(c,t)=>inTime(c,t)&&impactTime(c)-t<=perfectLead;
 let touch=matchMedia('(pointer:coarse)').matches;
 let seed=8421;
 const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -104,22 +107,12 @@ for(let j=0;j<45;j++){
  $('motes').append(m);
 }
 // Decode only the chosen stage, at its native rate, including offline play.
-const loopTime=2.048,preRoll=.14;
+const loopTime=2.048;
 let decoded=null,decoding=-1,tail=null,filmGain=null;
 const beatRelease=.18, filmRise=.25;
 let inputGain=null, filmLevel=1, riseStart=-Infinity, riseFrom=1;
 let slow=false,retrying=false;
-// Spend only spare film time on the natural-speed lead-in. Preserve the full
-// response window, with headroom above the browser's minimum playback rate.
-function slowAt(c){
- if(c.rush)return c.start;
- const spare=(c.end-c.start-.275*c.seconds)/.725;
- const normal=c.start+Math.max(0,Math.min(.23,spare));
- // A new prompt can appear just 45 ms after the previous hit. Keep
- // its sound intact while the next prompt is already accepting input.
- const previousHit=cues[index-1]?.hit;
- return previousHit==null?normal:Math.max(normal,Math.min(c.end-.04,previousHit+.115));
-}
+// The film clock drives prompts, the wall clock drives the retry timer.
 async function prepareTails(){
  const n=stage;
  if(!window.filmTails||decoding===n)return;
@@ -273,32 +266,30 @@ function setFilmLevel(level){
  }
  if(v.volume!==level)v.volume=level;
 }
-// Open the film channel before contact, including late button presses.
-// Every impact is the original audio in the playing MP4.
-function filmVolume(t){
- // Don't replay a stray syllable or impact from the short rewind on a miss.
+// Never pre-duck the soundtrack for an upcoming prompt. Only an unpaid
+// contact inside the last 140 ms can initiate the rescue transition.
+function filmVolume(){
  if(retrying){
   startTail();
   if(tail){setFilmLevel(0);return}
  }
- const target=index;
- const untilCue=target<cues.length?slowAt(cues[target])-t:Infinity;
- // Keep the preceding hit audible even when prompts are nearly adjacent.
- const room=target&&target<cues.length?slowAt(cues[target])-cues[target-1].hit:Infinity;
- const lead=Math.max(.022,Math.min(preRoll,room-.090));
- if(untilCue<=lead&&v.readyState>=3)startTail(untilCue);
- const fadeOut=tail?lead:Math.min(.075,lead);
- const leave=Math.max(0,Math.min(1,untilCue/fadeOut));
- setFilmLevel(Math.sin(leave*Math.PI/2));
+ if(filmLevel!==1||(!filmGain&&v.volume!==1))setFilmLevel(1);
 }
-function updateCueAudio(c,now,t){
+function waitForInput(t,hit,lead=assistLead){
+ const left=hit-t;
  if(!slow){
-  filmVolume(t);
-  if(t<slowAt(c))return;
+  if(left>lead){filmVolume();return}
+  assisted=true;
+  const fade=Math.min(.04,lead-.075);
+  startTail(fade);
+  const gain=Math.max(0,(left-lead+fade)/fade);
+  setFilmLevel(retrying?0:Math.min(1,gain));
+  if(gain>0)return;
   slow=true;syncSound();
-  v.playbackRate=c.rush ? .25:Math.min(1,Math.max(.25,(c.end-t)/Math.max(.01,seconds)));
+  v.playbackRate=.30;
  }
  heartbeat();
+ if(left<=holdLead&&!v.paused){rushHold=!!cues[index].rush;v.pause()}
 }
 function setMode(mode){
  if(!['play','cue'].includes(mode))stopImpact(mode==='paused');
@@ -330,7 +321,7 @@ $('primary').onclick=()=>primary();
 $('secondary').onclick=()=>secondary?.();
 function instructions(){
  dialog('help','CONTROLS','조작법',
- '시간 막대가 사라지기 전에 표시된 키를 누르세요.<br>강공격과 잡기 기술은 두 키를 동시에 누르세요.<br>주황색 P가 뜨면 모든 칸이 찰 때까지 빠르게 연타하세요.<br>실패하면 체력이 한 칸 줄고 같은 동작에 재도전합니다.<br><strong>Esc</strong> 일시 정지　 <strong>M</strong> 소리　 <strong>F</strong> 전체 화면'+
+ '가운데 키가 뜨면 누르세요. 빛날 때 누르면 <strong>PERFECT!</strong><br>늦으면 슬로모션으로 한 번 더 기회가 생겨요.<br>두 키는 동시에, 주황색 P는 모든 칸이 찰 때까지 연타하세요.<br>실패하면 체력 한 칸을 잃고 다시 도전합니다.<br><strong>Esc</strong> 일시 정지　 <strong>M</strong> 소리　 <strong>F</strong> 전체 화면'+
  (touch?'<br>잡기 기술은 아래의 P와 K를 두 손가락으로 누르세요.':''),
  '배틀 시작',start,'스테이지 선택',home);
  $('details').prepend(legend);
@@ -363,7 +354,7 @@ function start(){
  enableHeartbeat();
  prepareTails();
  pose.hidden=true;
- resetUI();index=combo=best=misses=0;hp=3;
+ resetUI();index=combo=best=misses=perfects=0;hp=3;
  const src='KIM'+pad(stage+1)+'.mp4';
  if(v.error||v.getAttribute('src')!==src){v.src=src;v.load()}
  hud();setMode('play');$('progress').style.transform='scaleX(0)';
@@ -393,30 +384,42 @@ function holdPose(){
 function complete(){
  resetUI();
  dialog('done',misses===0?'PERFECT CLEAR':'BATTLE CLEAR',stages[stage].name+' 클리어',
- '성공 <strong>'+index+' / '+cues.length+'</strong>　 최고 콤보 <strong>'+best+'</strong>　 실수 <strong>'+misses+'</strong>',
+ '성공 <strong>'+index+' / '+cues.length+'</strong>　 최고 콤보 <strong>'+best+'</strong>　 실수 <strong>'+misses+'</strong><br>PERFECT <strong>'+perfects+' / '+cues.length+'</strong>',
  stage<3?'다음 스테이지':'다시 플레이',()=>{if(stage<3)chooseStage(stage+1);start()},'스테이지 선택',home);
 }
 function openCue(){
- const c=cues[index];count=landed=rushIdle=0;rushHold=false;buffer=0;bufferKey='';
- reaction.hidden=true;feedbackEnd=0;cue.className=c.second?'power':c.rush?'rush':'normal';
+ const c=cues[index];count=landed=0;rushHold=assisted=false;buffer=0;bufferKey='';
+ cue.className=c.second?'power':c.rush?'rush':'normal';
  cue.style.setProperty('--accent',c.rush?'var(--rush)':c.type==='PK'?'#ffac74':c.type==='J'?'var(--ice)':'var(--gold)');
+ const next=cues[index+1],preview=$('next');
+ preview.hidden=!next||impactTime(next)-c.hit>1.4;
+ if(!preview.hidden){
+  const label=k=>k==='Space'?'SPACE':k.slice(-1);
+  preview.classList.toggle('rapid',!!next.rush);
+  preview.lastElementChild.textContent=next.rush?'P × '+next.n:label(next.key)+(next.second?' + '+label(next.second):'');
+ }
  const cap=k=>'<kbd data-key="'+k+'" class="'+(k==='Space'?'space':'')+'">'+(k==='Space'?'SPACE':k.slice(-1))+'</kbd>';
  $('keys').innerHTML=cap(c.key)+(c.second?'<em>+</em>'+cap(c.second):'');
- $('caption').innerHTML='<span>'+(c.rush?'빠르게 연타':c.name)+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'지금 누르세요')+'</b>';
+ $('caption').innerHTML='<span>'+(c.rush?'빠르게 연타':c.name)+'</span><b>'+(c.rush?'0 / '+c.n+'회':c.second?'동시에 누르세요':'누르세요')+'</b>';
  $('pips').innerHTML=c.rush?'<i></i>'.repeat(c.n):'';
  seconds=c.seconds;previous=performance.now();
  setMode('cue');
- // If decoding or a long frame skipped the wind-up, rewind only the
- // missed contact while the original channel is still silent.
- const guard=c.rush?c.first-.065:c.end;
- if(v.currentTime>guard+.022){
+ // On a long decode stall, protect a missed strike only on the rescue path.
+ const guard=impactTime(c)-holdLead;
+ if(v.currentTime>guard+.025){
   v.muted=true;v.currentTime=guard;
  }
- updateCueAudio(c,previous,v.currentTime);
+ waitForInput(v.currentTime,impactTime(c));
  drawInput();drawTimer();
 }
 function drawTimer(){
  const c=cues[index];
+ const t=v.currentTime;
+ const progress=Math.min(1,Math.max(0,(t-c.start)/(impactTime(c)-assistLead-c.start)));
+ const ready=!assisted&&!count&&inZone(c,t);
+ cue.classList.toggle('ready',ready);
+ cue.classList.toggle('rescue',slow);
+ if(!lowMotion.matches)$('keys').style.transform='scale('+(count?1:.80+.23*progress)+')';
  const full=c.seconds;
  const left=Math.max(0,Math.min(1,seconds/full));
  $('timer').firstElementChild.style.transform='scaleX('+left+')';
@@ -432,9 +435,9 @@ function pop(el){
  if(!lowMotion.matches)el.animate([{transform:'translateY(9%) scale(.9)'},{transform:'scale(1.08)'},{transform:'none'}],{duration:158,easing:'ease-out'});
 }
 function showFeedback(text,bad=false,reason=''){
- reaction.hidden=true;reaction.className=bad?'miss':'';
+ reaction.hidden=true;reaction.className=bad?'miss':text==='PERFECT!'?'perfect':text==='RUSH!'?'rush':'';
  reaction.innerHTML=text+(reason?'<small>'+reason+'</small>':'');
- void reaction.offsetWidth;reaction.hidden=false;feedbackEnd=performance.now()+(bad?890:535);
+ void reaction.offsetWidth;reaction.hidden=false;feedbackEnd=performance.now()+(bad?890:380);
 }
 // Use the film clock for contact so a stall, a pause or an early input can't
 // move the recoil away from the actual hit. Never pause or seek the soundtrack.
@@ -449,26 +452,9 @@ function flashContact(heavy){
  flash=glint.animate([{opacity},{opacity:opacity*.72,offset:.32},{opacity:0}],
   {duration:50,easing:'linear'});
 }
-// Hold the contact image for one or two frames while the real video and
-// soundtrack continue. Keep it separate from the ending still.
-const freeze=document.createElement('canvas');
-freeze.id='freeze';freeze.setAttribute('aria-hidden','true');v.after(freeze);
-let still=null;
-function holdContact(frames,heavy){
- if(v.readyState<2||!v.videoWidth)return;
- try{
-  if(freeze.width!==v.videoWidth||freeze.height!==v.videoHeight){
-   freeze.width=v.videoWidth;freeze.height=v.videoHeight;
-  }
-  freeze.getContext('2d',{alpha:false}).drawImage(v,0,0);
-  const ms=heavy?67:36;
-  still=freeze.animate([{opacity:1,transform:frames[0].transform},
-   {opacity:1,transform:frames[1].transform,offset:.34},
-   {opacity:1,transform:frames[2].transform,offset:.78},
-   {opacity:0,transform:frames[2].transform}],{duration:ms+14});
- }catch{} // Playback and input still work on devices without canvas video.
-}
-let contact=null,recoil=null,burst=null;
+// A short live recoil never substitutes a still for a playing video.
+const contacts=[];
+let recoil=null,burst=null;
 function sizeShock(){
  const aspect=v.videoWidth/v.videoHeight;
  if(!aspect)return;
@@ -478,8 +464,8 @@ function sizeShock(){
 }
 v.addEventListener('loadedmetadata',sizeShock);
 function stopImpact(keep){
- if(!keep)contact=null;
- recoil?.cancel();burst?.cancel();still?.cancel();flash?.cancel();
+ if(!keep)contacts.length=0;
+ recoil?.cancel();burst?.cancel();flash?.cancel();
  recoil=burst=null;
 }
 function tapPulse(ms){
@@ -493,16 +479,10 @@ function animateFilm(frames,duration){
  recoil?.cancel();
  recoil=v.animate(frames,{duration,easing:'linear'});
 }
-function followThrough(c){
- if(lowMotion.matches)return;
- const lift=c.type==='J';
- animateFilm([{transform:'none'},{transform:lift?'scale(1.023) translateY(0.65%)':'scale(1.018)',offset:.22},
-  {transform:'none'}],lift?205:120);
-}
 function land(c,light=false){
  const throwMove=c.type==='PK',heavy=!!c.second||c.rush&&!light;
- const strength=light ? .53:heavy?1.5:c.key==='KeyK'?1.12:1;
- if(!light&&!c.rush)showFeedback(throwMove?'GRAB!':heavy?'POWER!':'HIT!');
+ const strength=light ? .45:heavy?1.15:c.key==='KeyK' ? .9:.8;
+
  if(lowMotion.matches)return;
  const direction=(c.rush?landed:index)%2?1:-1;
  const x=(throwMove ? .25:c.key==='KeyK' ? .65:.81)*direction*strength;
@@ -510,41 +490,33 @@ function land(c,light=false){
  const frame=(a,z,offset)=>({offset,transform:'translate('+x*a+'%,'+y*a+'%) scale('+(1+z*strength)+')'});
  const frames=[frame(.46,.026,0),frame(1,.047,.095),frame(.82,.045,.22),
   frame(-.44,.027,.39),frame(.18,.016,.62),frame(0,0,1)];
- still?.cancel();
- animateFilm(frames,light?100:heavy?216:154);
- if(!light){holdContact(frames,heavy);flashContact(heavy)}
+ animateFilm(frames,light?85:heavy?146:112);
+ if(!light)flashContact(heavy);
  burst?.cancel();
  burst=shock.animate([{opacity:light ? .18:heavy ? .58:.34,transform:'scale(.99)'},
   {opacity:0,transform:'scale(1.24)'}],{duration:light?78:heavy?171:123,easing:'ease-out'});
 }
 function checkContact(t){
- if(contact&&t>=contact.hit){
-  const c=contact;contact=null;
-  if(t-c.hit<.18)land(c);
+ while(contacts.length&&t>=contacts[0].c.hit-.005){
+  const {c,perfect}=contacts.shift();
+  const text=c.rush?'RUSH!':c.type==='J'?'JUMP!':c.type==='PK'?'GRAB!':c.second?'POWER!':'HIT!';
+  showFeedback(perfect?'PERFECT!':text);
+  if(t-c.hit>.18)continue; // Never shake a different shot after a long frame.
+  if(c.type!=='J')land(c);
+  tapPulse(c.second?27:c.rush?19:c.type==='J'?6:13);
  }
 }
 function success(){
- retrying=false;
- const c=cues[index];buffer=0;bufferKey='';drawInput();
+ const c=cues[index],t=v.currentTime;
+ const perfect=!assisted&&(c.rush||inZone(c,t));
+ if(perfect)perfects++;
+ retrying=false;buffer=0;bufferKey='';drawInput();
  if(!c.rush)fadeInOnInput();
- if(!c.rush&&slow&&v.currentTime>c.end+.022)v.currentTime=c.end;
+ contacts.push({c,perfect});
  index++;combo++;best=Math.max(best,combo);
- v.playbackRate=1;setMode('play');hud();
- filmVolume(v.currentTime);
- if(c.rush){
-  showFeedback('RUSH!',false,'연타 성공');
-  reaction.className='rush';
-  land(c);
- }
- else{
-  tapPulse(c.second?27:c.type==='J'?6:13);
-  if(c.type==='J'){followThrough(c);showFeedback('JUMP!')}
-  else{
-   contact=c;
-   if(c.hit-v.currentTime>.065)followThrough(c);
-   checkContact(v.currentTime);
-  }
- }
+ if(v.playbackRate!==1)v.playbackRate=1;
+ setMode('play');hud();filmVolume();
+ checkContact(t);
  pop($('chain'));
  if(v.paused)play();
 }
@@ -571,44 +543,24 @@ function knockout(){
 }
 // Accepted taps and displayed punches run on separate clocks: a fast
 // burst can lead the movie, but no hit is scored or sounded before contact.
-function setRushRate(rate){
- if(Math.abs(rate-v.playbackRate)>.025)v.playbackRate=rate;
-}
 function runRush(c,t,delta){
- // Keep the native film clock and sound together across buffered taps.
- // The waiting ambience only takes over during a real gap in input.
- if(count>landed){
-  setRushRate(1);
-  if(slow||tail){slow=false;syncSound()}
-  setFilmLevel(1);
- }
  if(count<c.n)seconds=Math.max(0,seconds-delta);
- rushIdle+=delta;
- if(landed<count && t+Math.min(.02,v.playbackRate/120)>=c.hits[landed]){
+ if(count>landed){
+  if(v.playbackRate!==1)v.playbackRate=1;
+  if(slow||tail){slow=false;syncSound()}
+  filmVolume();
+ }
+ while(landed<count&&t+.006>=c.hits[landed]){
   landed++;
-  tapPulse(landed===c.n?19:8);
   if(landed===c.n)return success();
-  land(c,true);
+  if(t-c.hits[landed-1]<.18){tapPulse(8);land(c,true)}
  }
  if(count<c.n&&seconds<=0)return fail(count?'연타를 끝까지 이어가세요':'시간 초과');
- const left=c.hits[landed]-t;
  if(count===landed){
-  // Leave the attack intact before fading into the next idle slow-down.
-  const afterHit=count?t-c.hits[landed-1]:0;
-  const wait=Math.min(Math.max(.225-rushIdle,.145-afterHit),left-.085);
-  if(!slow){
-   if(wait<=.055)startTail(wait);
-   setFilmLevel(Math.min(1,Math.max(0,wait/.055)));
-   if(wait<=0){slow=true;syncSound()}
-  }
-  if(slow){
-   startTail();
-   const ease=Math.max(0,Math.min(1,(rushIdle-.225)/.145));
-   const runway=Math.max(0,Math.min(1,(left-.055)/.03));
-   setRushRate(count ? .25+.75*Math.min(1-ease,runway):.25);
-   if(left<=.055&&!rushHold){rushHold=true;v.pause()}
-   if(!count||rushIdle>.48)heartbeat();
-  }
+  // Leave room for the preceding punch. Fast taps stay buffered at 1x.
+  const gap=landed?c.hits[landed]-c.hits[landed-1]:.55;
+  const lead=Math.min(assistLead,Math.max(.095,gap-.115));
+  waitForInput(t,c.hits[landed],lead);
  }
  drawTimer();
 }
@@ -617,6 +569,8 @@ function press(k){
  held.add(k);drawInput();
  // Mobile browsers can suspend the ambience after the phone locks.
  if(!muted&&audio?.state!=='running')enableHeartbeat();
+ // A rapid second key can arrive between video callbacks.
+ if(state==='play'&&!seekThen&&!v.seeking&&index<cues.length&&v.currentTime>=cues[index].start)openCue();
  if(state!=='cue')return;
  const c=cues[index],now=performance.now();
  if(c.rush&&count>=c.n)return;
@@ -631,10 +585,10 @@ function press(k){
    buffer=now+260;bufferKey=k;drawInput();return;
  }
  if(c.rush&&(v.seeking||v.readyState<3||(v.paused&&!rushHold)))return;
- if(k!==c.key||(k!=='Space'&&held.has('Space')))return fail('잘못된 키');
+ if(k!==c.key)return fail('잘못된 키');
  if(!c.rush)return success();
  if(count===landed)fadeInOnInput();
- count++;rushIdle=0;retrying=false;
+ count++;retrying=false;
  stopBeat(beatRelease);
  $('caption').lastElementChild.textContent=count+' / '+c.n+'회';
  $('pips').children[count-1].classList.add('lit');
@@ -659,7 +613,7 @@ function tick(now){
  checkContact(t);
  $('progress').style.transform='scaleX('+Math.min(1,t/(v.duration||82.5))+')';
  if(state==='play'){
- filmVolume(t);
+ filmVolume();
  if(index===cues.length){if(t>=stages[stage].poseAt)holdPose();return}
  if(t>=cues[index].start)openCue();
  return;
@@ -669,9 +623,7 @@ function tick(now){
  if(v.readyState<3&&(!v.paused||c.rush)){stopBeat();return}
  if(c.rush)return runRush(c,t,delta);
  seconds-=delta;
- updateCueAudio(c,now,t);
- // Guard the contact frame when the browser rounds very slow playback rates.
- if(t>=c.end&&!v.paused)v.pause();
+ waitForInput(t,c.hit);
  drawTimer();
  if(buffer&&now>=buffer)return fail('두 키를 함께 누르세요');
  if(seconds<=0&&!buffer)fail('시간 초과');
